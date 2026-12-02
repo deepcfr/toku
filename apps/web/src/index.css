@@ -10,6 +10,7 @@
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -49,10 +50,22 @@
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: oklch(0.985 0 0);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: oklch(0.708 0 0);
   --radius: 0.625rem;
+  --push-lift: 5px;
+  --push-travel: 4px;
+  --push-hover: 1px;
+  --push-press: 0.11s;
+  --push-release: 0.19s;
+  --push-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --push-face: color-mix(in oklch, var(--border), black 6%);
+  --push-cast: rgb(0 0 0 / 0.08);
+  --push-sheen: rgb(255 255 255 / 0.16);
+  --raise-duration: 0.2s;
+  --raise-ease: cubic-bezier(0.6, 0.6, 0, 1);
 }
 
 @layer base {
@@ -76,5 +89,163 @@
   samp,
   pre {
     @apply font-mono;
+  }
+}
+
+@layer components {
+  .t-push {
+    transition:
+      translate var(--push-release) var(--push-ease),
+      box-shadow var(--push-release) var(--push-ease);
+  }
+
+  .t-push:is(:active, [data-pressed]):not(:disabled, [aria-disabled="true"]) {
+    transition-duration: var(--push-press);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .t-push {
+      --push-hover: 0px;
+      --push-travel: 0px;
+      transition: none;
+    }
+  }
+
+  .t-raise {
+    --raise-bg: var(--primary);
+    --raise-border: color-mix(in oklch, var(--raise-bg), black 24%);
+    --raise-hover: color-mix(in oklch, var(--raise-bg), white 9%);
+    --raise-sheen: color-mix(in oklch, var(--raise-bg), white 30%);
+    --raise-sheen-hover: color-mix(in oklch, var(--raise-bg), white 36%);
+    --raise-bottom: transparent;
+    --raise-grad-top: rgb(255 255 255 / 0.08);
+    --raise-grad-bottom: rgb(0 0 0 / 0.06);
+    --raise-cast: rgb(0 0 0 / 0.14);
+    --raise-cast-active: rgb(0 0 0 / 0.1);
+  }
+
+  .t-raise-destructive {
+    --raise-bg: color-mix(in oklch, var(--destructive), black 5%);
+    --raise-border: color-mix(in oklch, var(--destructive), black 38%);
+    --raise-sheen: color-mix(in oklch, var(--raise-bg), white 22%);
+    --raise-sheen-hover: color-mix(in oklch, var(--raise-bg), white 30%);
+  }
+
+  @supports (color: oklch(from red l c h)) {
+    .t-raise {
+      --raise-border: oklch(from var(--raise-bg) calc(l - 0.12) c h);
+    }
+
+    .t-raise-destructive {
+      --raise-bg: oklch(from var(--destructive) calc(l - 0.02) calc(c * 0.88) h);
+      --raise-border: oklch(
+        from var(--destructive) calc(l - 0.22) calc(c * 0.78) h
+      );
+    }
+  }
+
+  .t-raise-outline,
+  .t-raise-secondary {
+    --raise-bg: var(--background);
+    --raise-border: var(--border);
+    --raise-border-top: color-mix(in oklch, var(--raise-border), white 35%);
+    --raise-border-bottom: color-mix(in oklch, var(--raise-border), black 1.5%);
+    --raise-sheen: transparent;
+    --raise-sheen-size: 1px;
+    --raise-bottom: rgb(0 0 0 / 0.055);
+    --raise-bottom-size: -1px;
+    --raise-cast: rgb(0 0 0 / 0.02);
+    --raise-cast-hover: rgb(0 0 0 / 0.045);
+    --raise-cast-active: rgb(0 0 0 / 0.015);
+  }
+
+  .t-raise-secondary {
+    --raise-bg: var(--secondary);
+    --raise-sheen: rgb(255 255 255 / 0.65);
+    --raise-bottom: rgb(0 0 0 / 0.045);
+  }
+
+  .t-raise::before {
+    background-color: var(--raise-bg);
+    background-image: linear-gradient(
+      to bottom,
+      var(--raise-grad-top),
+      var(--raise-grad-bottom)
+    );
+    box-shadow:
+      inset 0 1px 0 0 var(--raise-sheen),
+      inset 0 -1px 0 0 var(--raise-bottom),
+      0 0 0 1px var(--raise-border),
+      0 1px 2px 0 var(--raise-cast),
+      0 2px 5px -2px var(--raise-cast);
+  }
+
+  @media (hover: hover) {
+    .t-raise:hover:not(:disabled, [aria-disabled="true"])::before {
+      background-color: var(--raise-hover);
+      box-shadow:
+        inset 0 1px 0 0 var(--raise-sheen-hover),
+        inset 0 -1px 0 0 var(--raise-bottom),
+        0 0 0 1px var(--raise-border),
+        0 1px 2px 0 var(--raise-cast),
+        0 2px 5px -2px var(--raise-cast);
+    }
+  }
+
+  .t-raise:is(:active, [data-pressed]):not(
+      [aria-haspopup],
+      :disabled,
+      [aria-disabled="true"]
+    )::before {
+    box-shadow:
+      inset 0 1px 0 0 var(--raise-sheen),
+      inset 0 -1px 0 0 var(--raise-bottom),
+      0 0 0 1px var(--raise-border),
+      0 1px 1px 0 var(--raise-cast-active);
+  }
+
+  :is(.t-raise-outline, .t-raise-secondary)::before {
+    background-color: transparent;
+    background-origin: border-box;
+    background-clip: padding-box, border-box;
+    background-image:
+      linear-gradient(var(--raise-bg), var(--raise-bg)),
+      linear-gradient(
+        to bottom,
+        var(--raise-border-top) 0%,
+        var(--raise-border-top) 52%,
+        var(--raise-border-bottom) 100%
+      );
+    box-shadow:
+      inset 0 var(--raise-sheen-size) 0 0 var(--raise-sheen),
+      inset 0 var(--raise-bottom-size) 0 0 var(--raise-bottom),
+      0 1px 1px 0 var(--raise-cast),
+      0 1px 2px -1px var(--raise-cast);
+  }
+
+  @media (hover: hover) {
+    :is(.t-raise-outline, .t-raise-secondary):hover:not(
+        :disabled,
+        [aria-disabled="true"]
+      )::before {
+      background-color: transparent;
+      box-shadow:
+        inset 0 var(--raise-sheen-size) 0 0 var(--raise-sheen),
+        inset 0 var(--raise-bottom-size) 0 0 var(--raise-bottom),
+        0 1px 2px 0 var(--raise-cast-hover),
+        0 2px 5px -2px var(--raise-cast-hover);
+    }
+  }
+
+  :is(.t-raise-outline, .t-raise-secondary):is(:active, [data-pressed]):not(
+      [aria-haspopup],
+      :disabled,
+      [aria-disabled="true"]
+    )::before {
+    box-shadow:
+      inset 0 var(--raise-sheen-size) 0 0 var(--raise-sheen),
+      inset 0 var(--raise-bottom-size) 0 0 var(--raise-bottom),
+      0 1px 1px 0 var(--raise-cast-active),
+      0 1px 2px -1px var(--raise-cast-active);
   }
 }
