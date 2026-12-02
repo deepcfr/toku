@@ -4,6 +4,7 @@
   "private": true,
   "license": "MIT",
   "exports": {
-    "./base.json": "./base.json"
+    "./base.json": "./base.json",
+    "./vite-react.json": "./vite-react.json"
   }
 }

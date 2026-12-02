@@ -24,7 +24,7 @@ Package manager is **Bun only** (`devEngines.packageManager` pins Bun; lockfile 
 
 - `apps/api` (`@toku/api`): Hono HTTP REST lifecycle API + real-time WebSocket gateway via `@hono/bun`.
 - `apps/worker` (`@toku/worker`): Background worker consuming BullMQ queues (ephemeral room cleaner, message sweeper, push delivery processing).
-- `apps/web` (`@toku/client`): Frontend client built with Vite, React, and Tailwind CSS.
+- `apps/web` (`@toku/client`): Frontend client built with Vite, React, Tailwind CSS v4, shadcn/ui (Base UI), TanStack Query, React Router, and Hono RPC.
   > [!NOTE]
   > Note directory name vs. package name: Directory is `apps/web`, but package name is `@toku/client`. Filter by `@toku/client`.
 
@@ -166,3 +166,21 @@ When assisting or collaborating on this codebase, AI agents must adhere strictly
    - Avoid artificial comment banners (e.g., `// ==================`, `// --- STEP 1 ---`) and repetitive robotic prefixes.
 5. **Markdown File Links**:
    - Every referenced file must be linked using markdown links with the `file://` scheme and use file basenames for link text (e.g. `[AGENTS.md](file:///Users/deep/Dev/toku/AGENTS.md)`).
+
+---
+
+## 7. Toku Web Design Rules
+
+- **Stack**: React, Vite, Tailwind CSS v4 (`@tailwindcss/vite`), `shadcn/ui` (`base-nova` / Base UI + HugeIcons), Magic UI (`dither`, `glyph-matrix`, pattern primitives), Geist Sans, and Geist Mono.
+- **Look**: Clean monochrome editorial / developer-tool aesthetic (`gofunc.xyz`-inspired framed white canvas). Light mode only — no dark mode, no colorful gradients, no glassmorphism, no emojis.
+- **Color**: Tailwind neutral/zinc monochrome scale. Page white, primary ink `#09090b` (`zinc-950`), secondary text `zinc-600`, 1px borders (`zinc-200`), subtle surfaces (`zinc-50` / `zinc-100`). Destructive red reserved strictly for irreversible actions (e.g., room purge). Primary button is dark (`zinc-950` / white text); secondary/outline buttons are white or `zinc-100` with subtle 1px borders.
+- **Type**: Geist Sans for text, Geist Mono for small labels, binary wire previews, tokens, and step numbers. H1 40–56px, weight 600, tight tracking. H2 28–36px. Body 16px. Labels 12px mono uppercase with wide tracking.
+- **Layout**: Centered framed column (`max-w-5xl` to `max-w-6xl`) with `1px` vertical and horizontal dividers, generous whitespace, and zero heavy shadows.
+- **Visual Language**:
+  1. Dithered / pixel canvas graphics (`dither`, `glyph-matrix`) and inline 1px SVGs.
+  2. Clean 1px structural borders and terminal/wire-spec blocks.
+  3. Tactile button states and crisp monospace technical indicators.
+- **Motion**: CSS transitions & `tw-animate-css` (durations 100ms–300ms, `active:scale-[0.98]` or tactile press drop). Respect `prefers-reduced-motion` everywhere. No parallax, no bounce, no distracting loops.
+- **Copy**: Short and plain. Only mention features that exist in the app. Never write "unbreakable" or "military grade". Any security claim gets a `TODO` comment for manual verification.
+- **Accessibility**: Semantic HTML, visible focus rings, AA contrast, decorative graphics `aria-hidden`, interactive disclosures/accordions keyboard accessible.
+- **Code**: TypeScript strict, small focused components in `src/components/` and `src/pages/`, no unused code.

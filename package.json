@@ -31,7 +31,7 @@
       "bun run --filter @toku/worker lint -- --fix",
       "bunx prettier --write"
     ],
-    "apps/web/**/*.ts": [
+    "apps/web/**/*.{ts,tsx}": [
       "bun run --filter @toku/client lint -- --fix",
       "bunx prettier --write"
     ],
