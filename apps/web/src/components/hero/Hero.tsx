@@ -16,8 +16,8 @@ export default function Hero() {
           </p>
 
           <h1 className="mt-4 text-[34px] leading-[1.16] font-semibold tracking-tighter text-zinc-950 md:text-[38px]">
-            <CornerFrame>Encrypted</CornerFrame> rooms, DMs, and inboxes that
-            expire on schedule.
+            <CornerFrame animate>Encrypted</CornerFrame> rooms, DMs, and inboxes
+            that expire on schedule.
           </h1>
 
           <p className="mt-4 max-w-[39ch] text-[15px] leading-relaxed font-medium text-zinc-500/95">

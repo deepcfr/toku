@@ -467,10 +467,381 @@
     animation: iso-wire-glide 4.2s infinite;
   }
 
+  /* Section 2 channel schematics: chronological 5.2s calm loops. */
+  @keyframes cm-pow-dot {
+    0%,
+    100% {
+      opacity: 0.45;
+      transform: scale(0.92);
+    }
+    14%,
+    32% {
+      opacity: 1;
+      transform: scale(1.08);
+    }
+    60% {
+      opacity: 0.65;
+      transform: scale(1);
+    }
+  }
+
+  @keyframes cm-inbound-bar {
+    0%,
+    8%,
+    100% {
+      opacity: 0.55;
+      transform: scaleX(0.97);
+    }
+    20%,
+    36% {
+      opacity: 1;
+      transform: scaleX(1);
+    }
+    52% {
+      opacity: 0.65;
+      transform: scaleX(0.985);
+    }
+  }
+
+  @keyframes cm-arrow-pulse {
+    0%,
+    24% {
+      opacity: 0;
+      stroke-dashoffset: 10;
+    }
+    34% {
+      opacity: 0.95;
+    }
+    54% {
+      opacity: 0.95;
+      stroke-dashoffset: -16;
+    }
+    62%,
+    100% {
+      opacity: 0;
+      stroke-dashoffset: -16;
+    }
+  }
+
+  @keyframes cm-card-settle {
+    0%,
+    44%,
+    100% {
+      transform: translateY(0);
+      border-color: rgb(228 228 231);
+    }
+    58%,
+    78% {
+      transform: translateY(-1.5px);
+      border-color: rgb(161 161 170 / 0.75);
+    }
+  }
+
+  @keyframes cm-share-dot {
+    0%,
+    48%,
+    100% {
+      opacity: 0.4;
+      transform: scale(0.9);
+    }
+    62%,
+    80% {
+      opacity: 1;
+      transform: scale(1.15);
+    }
+  }
+
+  @keyframes cm-dm-packet-l {
+    0%,
+    6% {
+      opacity: 0;
+      transform: translateX(-25%);
+    }
+    16% {
+      opacity: 0.9;
+    }
+    34% {
+      opacity: 0.9;
+      transform: translateX(102%);
+    }
+    40%,
+    100% {
+      opacity: 0;
+      transform: translateX(102%);
+    }
+  }
+
+  @keyframes cm-dm-packet-r {
+    0%,
+    32% {
+      opacity: 0;
+      transform: translateX(-25%);
+    }
+    42% {
+      opacity: 0.9;
+    }
+    60% {
+      opacity: 0.9;
+      transform: translateX(102%);
+    }
+    66%,
+    100% {
+      opacity: 0;
+      transform: translateX(102%);
+    }
+  }
+
+  @keyframes cm-burn-ring {
+    0% {
+      stroke-dashoffset: 0;
+      opacity: 1;
+    }
+    70% {
+      stroke-dashoffset: 31.42;
+      opacity: 1;
+    }
+    76%,
+    90% {
+      stroke-dashoffset: 31.42;
+      opacity: 0.35;
+    }
+    100% {
+      stroke-dashoffset: 0;
+      opacity: 1;
+    }
+  }
+
+  @keyframes cm-burn-row {
+    0%,
+    70%,
+    100% {
+      opacity: 1;
+      border-color: rgb(228 228 231);
+    }
+    78%,
+    88% {
+      opacity: 0.55;
+      border-color: rgb(252 165 165 / 0.8);
+    }
+  }
+
+  @keyframes cm-purge-chip {
+    0%,
+    68%,
+    100% {
+      transform: scale(1);
+      background-color: rgb(254 242 242 / 0.7);
+      border-color: rgb(254 202 202 / 0.9);
+    }
+    76%,
+    86% {
+      transform: scale(0.96);
+      background-color: rgb(254 226 226);
+      border-color: rgb(248 113 113 / 0.7);
+    }
+  }
+
+  @keyframes cm-reveal-in {
+    from {
+      opacity: 0;
+      filter: blur(2.5px);
+    }
+    to {
+      opacity: 1;
+      filter: blur(0);
+    }
+  }
+
+  @keyframes cm-seat-ping {
+    0%,
+    100% {
+      border-color: rgb(228 228 231);
+      color: rgb(63 63 70);
+      transform: translateY(0);
+    }
+    12%,
+    28% {
+      border-color: rgb(48 116 254 / 0.45);
+      color: rgb(9 9 11);
+      transform: translateY(-1px);
+    }
+    42% {
+      border-color: rgb(228 228 231);
+      color: rgb(63 63 70);
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes cm-ttl-progress {
+    0% {
+      transform: scaleX(1);
+      opacity: 0.85;
+    }
+    78% {
+      transform: scaleX(0);
+      opacity: 0.85;
+    }
+    82%,
+    95% {
+      transform: scaleX(0);
+      opacity: 0;
+    }
+    100% {
+      transform: scaleX(1);
+      opacity: 0.85;
+    }
+  }
+
+  @keyframes cm-ttl-guard {
+    0%,
+    72%,
+    100% {
+      color: rgb(63 63 70);
+    }
+    80%,
+    92% {
+      color: var(--color-blue-600);
+    }
+  }
+
+  .cm-pow-dot {
+    animation: cm-pow-dot 5.2s cubic-bezier(0.37, 0, 0.22, 1) infinite;
+  }
+
+  .cm-inbound-bar {
+    transform-origin: left center;
+    animation: cm-inbound-bar 5.2s cubic-bezier(0.37, 0, 0.22, 1) infinite;
+  }
+
+  .cm-arrow-pulse {
+    animation: cm-arrow-pulse 5.2s cubic-bezier(0.37, 0, 0.22, 1) infinite;
+  }
+
+  .cm-card-settle {
+    animation: cm-card-settle 5.2s cubic-bezier(0.37, 0, 0.22, 1) infinite;
+  }
+
+  .cm-share-dot {
+    animation: cm-share-dot 5.2s cubic-bezier(0.37, 0, 0.22, 1) infinite;
+  }
+
+  .cm-dm-packet-l {
+    animation: cm-dm-packet-l 5.2s cubic-bezier(0.37, 0, 0.22, 1) infinite;
+  }
+
+  .cm-dm-packet-r {
+    animation: cm-dm-packet-r 5.2s cubic-bezier(0.37, 0, 0.22, 1) infinite;
+  }
+
+  .cm-burn-ring {
+    animation: cm-burn-ring 5.2s linear infinite;
+  }
+
+  .cm-burn-row {
+    animation: cm-burn-row 5.2s cubic-bezier(0.37, 0, 0.22, 1) infinite;
+  }
+
+  .cm-purge-chip {
+    animation: cm-purge-chip 5.2s cubic-bezier(0.37, 0, 0.22, 1) infinite;
+  }
+
+  .cm-reveal-in {
+    animation: cm-reveal-in 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .cm-seat-ping {
+    animation: cm-seat-ping 5.2s cubic-bezier(0.37, 0, 0.22, 1) infinite;
+  }
+
+  .cm-ttl-progress {
+    transform-origin: left center;
+    animation: cm-ttl-progress 5.2s linear infinite;
+  }
+
+  .cm-ttl-guard {
+    animation: cm-ttl-guard 5.2s cubic-bezier(0.37, 0, 0.22, 1) infinite;
+  }
+
+  /* Hero CornerFrame mount draw sequence: cursor drags selection box over text. */
+  @keyframes cf-draw-rect {
+    0% {
+      width: 0%;
+      height: 0%;
+      opacity: 0;
+      animation-timing-function: ease-out;
+    }
+    9% {
+      width: 0%;
+      height: 0%;
+      opacity: 1;
+      animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    64%,
+    100% {
+      width: 100%;
+      height: 100%;
+      opacity: 1;
+    }
+  }
+
+  @keyframes cf-draw-cursor {
+    0% {
+      opacity: 0;
+      transform: translate(-3px, -3px) scale(0.88);
+      animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    9% {
+      opacity: 1;
+      transform: translate(-2px, -2px) scale(1);
+    }
+    72% {
+      opacity: 1;
+      transform: translate(-2px, -2px) scale(1);
+      animation-timing-function: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    }
+    100% {
+      opacity: 0;
+      transform: translate(6px, 6px) scale(0.9);
+    }
+  }
+
+  .cf-draw-rect {
+    animation: cf-draw-rect 2s 220ms both;
+  }
+
+  .cf-draw-cursor {
+    animation: cf-draw-cursor 2s 220ms linear both;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .iso-pin,
-    .iso-wire-shuttle {
+    .iso-wire-shuttle,
+    .cm-pow-dot,
+    .cm-inbound-bar,
+    .cm-arrow-pulse,
+    .cm-card-settle,
+    .cm-share-dot,
+    .cm-dm-packet-l,
+    .cm-dm-packet-r,
+    .cm-burn-ring,
+    .cm-burn-row,
+    .cm-purge-chip,
+    .cm-reveal-in,
+    .cm-seat-ping,
+    .cm-ttl-progress,
+    .cm-ttl-guard {
       animation: none;
+    }
+
+    .cf-draw-rect {
+      animation: none;
+      width: 100%;
+      height: 100%;
+      opacity: 1;
+    }
+
+    .cf-draw-cursor {
+      display: none;
     }
   }
 }
