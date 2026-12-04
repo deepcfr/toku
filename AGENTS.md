@@ -6,12 +6,12 @@ Repository specification, architecture invariants, and operating guidelines for 
 
 ## 1. Project Overview
 
-`toku` is an anonymous, end-to-end encrypted (E2EE), ephemeral room communication platform built on a zero-knowledge server architecture.
+`toku` (`trytoku.xyz`) is an anonymous, end-to-end encrypted (E2EE), ephemeral communication platform built on a zero-knowledge server architecture. It supports three private communication channels with zero accounts: **ephemeral group rooms (`rm_`)**, **1:1 direct messages (`dm_`)**, and **zero-knowledge anonymous public inboxes (`trytoku.xyz/ask/:handle`)** with shareable reply cards.
 
 - **Zero-Knowledge**: Servers and databases never see plaintext message contents or private keys. The backend strictly routes and stores encrypted binary payloads (ciphertext + AES-GCM auth tag + 12-byte IV).
-- **Identity Model**: No usernames, passwords, or emails. Users are identified strictly by their cryptographic `pubKeyHash` (derived from their public identity key).
+- **Identity Model**: No usernames, passwords, or emails. Users generate keys in browser memory and are identified strictly by their cryptographic `pubKeyHash` (derived from their public identity key).
 - **Custom Binary Wire Protocol**: All client WebSocket communication uses raw binary frames (`Uint8Array`) parsed via `DataView` with strict bounds checking. No JSON is transmitted over client WebSockets.
-- **Strict Ephemeral Lifespans**: Rooms have non-extending lifespans (e.g., 15m, 1h, 24h). Activity never extends room expiration.
+- **Strict Ephemeral Lifespans**: Rooms and 1:1 DMs have fixed, non-extending lifespans (`15m`, `1h`, `24h`). Activity never extends session expiration. Per-message burn timers self-destruct locally and purge ciphertext from the relay; anonymous inbox payloads sweep automatically after read.
 - **Core Technology Stack**: Bun runtime, Turborepo, Hono (REST API + `@hono/bun` WebSockets), Redis (ioredis), PostgreSQL (postgres.js), BullMQ.
 
 ---
@@ -30,7 +30,7 @@ Package manager is **Bun only** (`devEngines.packageManager` pins Bun; lockfile 
 
 ### Shared Packages (`packages/`)
 
-- `packages/crypto` (`@toku/crypto`): Cryptographic primitives (XChaCha20-Poly1305, Ed25519, hashing, key derivation).
+- `packages/crypto` (`@toku/crypto`): Cryptographic primitives (`AES-GCM` via WebCrypto, `Ed25519` signatures, `X25519` key agreement, `SHA-256`, `PBKDF2`, `HKDF`).
 - `packages/protocol` (`@toku/protocol`): Binary wire protocol encoder and decoder (`Uint8Array`, `DataView`, magic byte `0xaa`).
 - `packages/redis` (`@toku/redis`): Redis client (ioredis), presence leases, room Pub/Sub fanout, offline hash inbox queue.
 - `packages/db` (`@toku/db`): PostgreSQL driver (postgres.js), migrations runner (`bun run db:migrate`), schema types.
@@ -171,16 +171,71 @@ When assisting or collaborating on this codebase, AI agents must adhere strictly
 
 ## 7. Toku Web Design Rules
 
-- **Stack**: React, Vite, Tailwind CSS v4 (`@tailwindcss/vite`), `shadcn/ui` (`base-nova` / Base UI + HugeIcons), Magic UI (`dither`, `glyph-matrix`, pattern primitives), Geist Sans, and Geist Mono.
-- **Look**: Clean monochrome editorial / developer-tool aesthetic (`gofunc.xyz`-inspired framed white canvas). Light mode only — no dark mode, no colorful gradients, no glassmorphism, no emojis.
-- **Color**: Tailwind neutral/zinc monochrome scale. Page white, primary ink `#09090b` (`zinc-950`), secondary text `zinc-600`, 1px borders (`zinc-200`), subtle surfaces (`zinc-50` / `zinc-100`). Destructive red reserved strictly for irreversible actions (e.g., room purge). Primary button is dark (`zinc-950` / white text); secondary/outline buttons are white or `zinc-100` with subtle 1px borders.
-- **Type**: Geist Sans for text, Geist Mono for small labels, binary wire previews, tokens, and step numbers. H1 40–56px, weight 600, tight tracking. H2 28–36px. Body 16px. Labels 12px mono uppercase with wide tracking.
-- **Layout**: Centered framed column (`max-w-5xl` to `max-w-6xl`) with `1px` vertical and horizontal dividers, generous whitespace, and zero heavy shadows.
+- **Stack**: React, Vite, Tailwind CSS v4 (`@tailwindcss/vite`), `shadcn/ui` (`base-nova` / Base UI + HugeIcons), CSS animations (`tw-animate-css` + custom keyframes in [index.css](file:///Users/deep/Dev/toku/apps/web/src/index.css)), `Inter`, and `IBM Plex Mono`.
+- **Look**: Light-mode-only editorial / developer-tool CAD canvas (`gofunc.xyz`-inspired framed white canvas). No dark/ember theme, no colorful gradients, no glassmorphism, no heavy drop shadows.
+- **Color**: Tailwind neutral/zinc monochrome scale. Page white (`#ffffff`), primary ink `#09090b` (`zinc-950`), secondary copy `zinc-500` / `zinc-600`, structural borders `0.5px` `zinc-300/50` and `1px` `zinc-200`, subtle surfaces (`zinc-50` / `zinc-100`). Action accent is `#2563eb` (`blue-600`) and `#3074fe` for selection frames/accents. Destructive red (`red-600`) is reserved strictly for irreversible actions (e.g., mutual `Purge`, room wipe). Primary CTA buttons use raised `blue-600` (`[--raise-bg:var(--color-blue-600)]`); secondary CTAs use tactile raised white outline (`t-raise-outline`).
+- **Typography**:
+  - **`Inter` (`font-sans`)**: All UI labels, headlines, body prose, chips, links, buttons, route/URL pills, and UI micro-labels. Never render lowercase prose or UI phrases in monospace.
+  - **`IBM Plex Mono` (`font-mono uppercase`)**: Reserved strictly for uppercase technical eyebrows, step labels, protocol tags, hex fingerprints, and wire specs (`tabular-nums` for timers).
+- **Layout**: Centered framed column (`minmax(0, 48rem)` in [SiteLayout.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/layout/SiteLayout.tsx)) flanked by `1.5rem` diagonal `10px` pinstripe gutters on `md+`, segmented horizontally by `0.5px` hairlines (`border-zinc-300/50`) with `9x9` `+` intersection markers ([GridCrosses.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/layout/GridCrosses.tsx)).
 - **Visual Language**:
-  1. Dithered / pixel canvas graphics (`dither`, `glyph-matrix`) and inline 1px SVGs.
-  2. Clean 1px structural borders and terminal/wire-spec blocks.
-  3. Tactile button states and crisp monospace technical indicators.
-- **Motion**: CSS transitions & `tw-animate-css` (durations 100ms–300ms, `active:scale-[0.98]` or tactile press drop). Respect `prefers-reduced-motion` everywhere. No parallax, no bounce, no distracting loops.
-- **Copy**: Short and plain. Only mention features that exist in the app. Never write "unbreakable" or "military grade". Any security claim gets a `TODO` comment for manual verification.
-- **Accessibility**: Semantic HTML, visible focus rings, AA contrast, decorative graphics `aria-hidden`, interactive disclosures/accordions keyboard accessible.
-- **Code**: TypeScript strict, small focused components in `src/components/` and `src/pages/`, no unused code.
+  1. **Isometric CAD Mechanics** (`45deg / 30deg` projection in [iso-kit.ts](file:///Users/deep/Dev/toku/apps/web/src/components/iso/iso-kit.ts), `1px` crisp vector lines, subtle directional shading + single `blue-600` active highlights, `IntersectionObserver`-gated RAF or CSS loops).
+  2. **`CornerFrame` (`xs | sm | md`, `solid | dashed`)**: Selection boxes with corner anchor squares in [corner-frame.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/ui/corner-frame.tsx), including Hero's mount-time cursor draw animation (`animate`).
+  3. **Architectural Schematic Wells**: Sharp square corners (`rounded-none`), `12px` low-opacity dot grid, tiny `6x6` hollow corner outline squares (`CornerMarker`), and delicate `1px` geometric key-sigil identicons (`MiniIdenticon`).
+  4. **Border Semantics**: Plain solid hairline borders denote verified/locked client state or exported artifacts; dashed hairline borders denote transient, unrevealed, open-seat, or sealed-relay states.
+- **Motion**: Calm, chronologically sequenced animations (`~4s` to `5.2s` gentle loops) plus crisp `150ms` to `200ms` tactile interaction curves. **Never pause hero/card ambient animations on hover** (mobile touch traps hover state). Always disable ambient motion cleanly under `prefers-reduced-motion: reduce`.
+- **Copy & Tone**: Brand domain is `trytoku.xyz`. Keep copy concise, direct, and grounded in relatable human examples (`Snigdha`, `Vutu`, `Deep`, `Manish`) rather than stiff placeholder phrases. **Never use em-dashes (`—`)** in UI copy or chat responses. Never write "unbreakable" or "military grade", and mark security claims with a `TODO` comment for manual verification.
+- **Accessibility & Code**: Semantic HTML, visible focus rings, AA contrast, decorative SVGs `aria-hidden="true"`, keyboard-accessible interactive controls, TypeScript `strict: true` + `noUncheckedIndexedAccess: true`, small focused modules under `apps/web/src/components/`.
+
+---
+
+## 8. Product Scope, Features & Latest Decisions
+
+This product is built end-to-end across frontend (`@toku/client`) and backend (`@toku/api`, `@toku/redis`, `@toku/db`, `@toku/worker`), delivering three zero-account private channels cleanly:
+
+### Core Product Capabilities (v1 Scope)
+
+1. **Browser-Local Keypair Identity (Zero Accounts)**
+   - Client generates `Ed25519` / `X25519` keys locally in memory/browser; public key hashes via `SHA-256` to derive `pubKeyHash`.
+   - **Deterministic Geometric Identicons**: Client-rendered SVG sigils seeded from `pubKeyHash` act as visual safety verification across DMs and rooms with zero server storage.
+   - **Identity Salt Reroll & Presence**: Users can pick an ephemeral display handle or reroll local identity salt (`toku:identity:<hash>`) cleanly and surface live WebSocket presence status.
+
+2. **Anonymous Public Inbox (`trytoku.xyz/ask/:handle`) & Shareable Question Cards** _(Flagship Loop)_
+   - Handle owners register `handle -> publicKey` in Redis (`toku:handle:<name>`) without accounts.
+   - Any visitor opens `trytoku.xyz/ask/:handle`, solves a quick client-side **Hashcash proof-of-work** challenge, encrypts their question locally to the recipient's public key (sealed-box construction), and submits cleanly.
+   - Server verifies Hashcash PoW, enforces compound IP + handle sliding-window rate limits (`toku:rl`), supports recipient-side sender blocklists (`toku:blocked:<handle>`), and wipes payloads once fetched/acknowledged by the owner.
+   - **Shareable Question Cards**: Inbox owners compose clean answers and export crisp light-monochrome PNG cards (`9:16` Instagram Story and `4:5` social formats) client-side via Canvas/SVG-to-PNG, backed by dynamic `og:image` link previews.
+
+3. **1:1 Direct Messages (`dm_<token>`) & Ephemeral Mechanics**
+   - Private two-party encrypted sessions built over the `0xaa` binary WebSocket relay (`X25519` key agreement + `AES-GCM`).
+   - **Safety Identicons**: Peers compare deterministic geometric key sigils side-by-side (`MiniIdenticon`).
+   - **Per-Message Burn Timers**: SVG `stroke-dashoffset` countdown ring + smooth CSS dissolve/height collapse when expired, wiping plaintext from RAM and ciphertext from server.
+   - **Hold/Tap-to-Reveal & Window Blackout**: Confidential messages blur until pressed/tapped (mobile-friendly) alongside client blur/focus blackout guards.
+   - **Mutual Instant Purge**: Either participant can wipe both screens and server state immediately via `DELETE /v1/api/rooms/:token`.
+
+4. **Ephemeral Group Rooms (`rm_<token>`)**
+   - Multi-party rooms locked to non-extending fixed TTLs (`15m`, `1h`, `24h`) with optional passphrase gating (`PBKDF2`/`SHA-256` proof, `5 attempts/min` sliding rate limit).
+   - Hard expiry termination via WebSocket close code `4410` and automatic Redis expiry + PostgreSQL `ON DELETE CASCADE` cleanup.
+
+### Phased Post-Launch Capabilities (v2 to v3)
+
+- **Anonymous One-Time Dead-Drop Replies**: Throwaway sender keypair in `sessionStorage` + short-TTL one-time reply token so askers receive answers with no account.
+- **Expiring Voice Notes**: Encrypted `MediaRecorder` audio chunks playable once / within a short window via Web Audio API, then revoked from memory.
+- **Ephemeral Floating Reactions (`0x09`) & Typing Wave**: Pure WebSocket transient frames with zero DB or Redis persistence.
+- **Knock-to-Call & Push-to-Talk**: Ephemeral call state (`RINGING`, `ACCEPTED`, `DECLINED`, `TIMED_OUT` via Redis TTL) leaving zero call history, with live audio fingerprint tiles.
+
+### Web Frontend (`apps/web`) Wireframe & App Routes
+
+- **Landing Page (`/`)**: Iterated section by section inside [HomePage.tsx](file:///Users/deep/Dev/toku/apps/web/src/pages/HomePage.tsx):
+  - `[0]` Navbar ([Navbar.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/layout/Navbar.tsx)): implemented.
+  - `[1]` Hero ([Hero.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/hero/Hero.tsx) + [CipherLock.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/hero/cipher-lock/CipherLock.tsx) + animated `CornerFrame`): implemented.
+  - `[2]` Three Channels Overview ([ChannelModes.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/sections/ChannelModes.tsx) + [Schematics.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/sections/channel-modes/Schematics.tsx)): implemented.
+  - `[3]` Spotlight A: Anonymous Inbox + Live Shareable Question Card Builder (`#inbox`): planned next.
+  - `[4]` Spotlight B: 1:1 DMs, Identicons, Burn Timers & Mutual Purge (`#direct-messages`): planned.
+  - `[5]` How It Works ([HowItWorks.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/sections/HowItWorks.tsx) with 3 isometric CAD rigs): implemented and preserved.
+  - `[6]` `0xaa` Binary Wire Inspector & Zero-Knowledge Trust Boundary: planned.
+  - `[7]` Closing CTA & Minimal Footer: planned.
+- **Product Routes (to wire after Landing Page)**:
+  - `/dashboard`: Keypair identity manager, Create Room / 1:1 DM / Claim `/ask/:handle` controls, Join by token, recent active sessions, Inbox viewer & PNG Question Card exporter.
+  - `/room/:token` & `/dm/:token`: Real-time WebSocket chat UI (`0xaa` binary frames), geometric identicons, burn rings, dissolve transitions, hold-to-reveal, and mutual `[Purge]`.
+  - `/ask/:handle`: Account-free public submission flow with Hashcash solver and browser-local sealed-box encryption.
