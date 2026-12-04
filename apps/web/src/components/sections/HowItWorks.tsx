@@ -234,7 +234,7 @@ function ExpiryFigure() {
   return (
     <MiniStage
       stageRef={stageRef}
-      label="Isometric mechanical cutoff gate representing fixed non-extending room expiration"
+      label="Isometric mechanical cutoff gate representing fixed non-extending session expiration"
     >
       <Solid paths={TTL_ART.base} tone="mid" crease="faint" />
       <Line d={TTL_ART.groove} tone="lo" />
@@ -289,14 +289,14 @@ const STEPS = [
   {
     num: "03 / Fixed TTL",
     title: "Strict expiration",
-    body: "Rooms lock to 15m, 1h, or 24h on creation. Active chat never extends the clock, and expired room state deletes at zero.",
+    body: "Rooms and DMs lock to 15m, 1h, or 24h on creation. Activity never extends the clock, and expired state deletes at zero.",
     figure: <ExpiryFigure />,
   },
 ] as const;
 
 export default function HowItWorks() {
   return (
-    <section aria-labelledby="how-it-works-heading">
+    <section id="how-it-works" aria-labelledby="how-it-works-heading">
       <div className="relative border-b-[0.5px] border-zinc-300/50 bg-white px-6 py-8 md:px-10 md:py-10">
         <p className="font-mono text-[10px] font-semibold tracking-tight text-zinc-500 uppercase">
           How It Works
