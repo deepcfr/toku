@@ -466,7 +466,7 @@ export function radialTicks(
   return { minor: minor.join(""), major: major.join("") };
 }
 
-function axisVector(projection: Projection, [dx, dy, dz]: Point3): Flat {
+export function axisVector(projection: Projection, [dx, dy, dz]: Point3): Flat {
   const origin = iso([0, 0, 0], projection);
   const moved = iso([dx, dy, dz], projection);
   return [moved[0] - origin[0], moved[1] - origin[1]];

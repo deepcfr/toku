@@ -9,15 +9,21 @@ export function Solid({
   crease = "faint",
   lit = false,
   flat = false,
+  accent,
 }: {
   paths: SolidPaths;
   tone?: Tone;
   crease?: Tone | "none";
   lit?: boolean;
   flat?: boolean;
+  accent?: "blue";
 }) {
   return (
-    <g className="iso-solid" data-lit={lit ? "" : undefined}>
+    <g
+      className="iso-solid"
+      data-lit={lit ? "" : undefined}
+      data-accent={accent}
+    >
       <path className="iso-fill" d={paths.fill} />
       {flat
         ? null
