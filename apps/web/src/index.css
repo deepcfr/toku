@@ -5,7 +5,7 @@
 @theme inline {
   --font-heading: var(--font-sans);
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -78,7 +78,7 @@
   }
 
   body {
-    @apply bg-background text-foreground font-sans antialiased;
+    @apply bg-background text-foreground font-sans tracking-tight antialiased;
     font-feature-settings:
       "rlig" 1,
       "calt" 1;
@@ -88,7 +88,7 @@
   kbd,
   samp,
   pre {
-    @apply font-mono;
+    @apply font-mono font-medium;
   }
 }
 
@@ -249,5 +249,179 @@
       inset 0 var(--raise-bottom-size) 0 0 var(--raise-bottom),
       0 1px 1px 0 var(--raise-cast-active),
       0 1px 2px -1px var(--raise-cast-active);
+  }
+
+  .iso {
+    --iso-paper: #ffffff;
+    --iso-face: #ffffff;
+    --iso-top: #ffffff;
+    --iso-shade-0: #e4e4e7;
+    --iso-shade-1: #ececee;
+    --iso-shade-2: #f4f4f5;
+    --iso-shade-3: #fafafa;
+    --iso-lit-top: #ffffff;
+    --iso-lit-shade: #f4f4f5;
+    --iso-hi: #18181b;
+    --iso-mid: #71717a;
+    --iso-lo: #a1a1aa;
+    --iso-faint: #e4e4e7;
+    --iso-lit: #09090b;
+    --iso-dot: #3f3f46;
+    --iso-blue: var(--color-blue-600);
+    --iso-weight: 0.9px;
+    --iso-inner-weight: 0.7px;
+  }
+
+  .iso-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    shape-rendering: geometricPrecision;
+  }
+
+  .iso-svg path,
+  .iso-svg circle {
+    vector-effect: non-scaling-stroke;
+  }
+
+  .iso-fill {
+    fill: var(--iso-paper);
+    stroke: none;
+  }
+
+  .iso-solid[data-lit] > .iso-fill {
+    fill: var(--iso-face);
+  }
+
+  .iso-shade,
+  .iso-top {
+    stroke: none;
+  }
+
+  .iso-shade {
+    stroke-width: 0.4px;
+    stroke-linejoin: round;
+  }
+
+  .iso-shade[data-shade="0"] {
+    fill: var(--iso-shade-0);
+    stroke: var(--iso-shade-0);
+  }
+
+  .iso-shade[data-shade="1"] {
+    fill: var(--iso-shade-1);
+    stroke: var(--iso-shade-1);
+  }
+
+  .iso-shade[data-shade="2"] {
+    fill: var(--iso-shade-2);
+    stroke: var(--iso-shade-2);
+  }
+
+  .iso-shade[data-shade="3"] {
+    fill: var(--iso-shade-3);
+    stroke: var(--iso-shade-3);
+  }
+
+  .iso-top {
+    fill: var(--iso-top);
+  }
+
+  .iso-solid[data-lit] > .iso-top {
+    fill: var(--iso-lit-top);
+  }
+
+  .iso-solid[data-lit] > .iso-shade {
+    fill: var(--iso-lit-shade);
+  }
+
+  .iso-solid[data-lit] > .iso-edge {
+    stroke: var(--iso-lit);
+  }
+
+  .iso-line {
+    fill: none;
+    stroke: var(--iso-lo);
+    stroke-width: var(--iso-weight);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .iso-line[data-tone="hi"] {
+    stroke: var(--iso-hi);
+  }
+
+  .iso-line[data-tone="mid"] {
+    stroke: var(--iso-mid);
+  }
+
+  .iso-line[data-tone="lo"] {
+    stroke: var(--iso-lo);
+  }
+
+  .iso-line[data-tone="faint"] {
+    stroke: var(--iso-faint);
+    stroke-width: var(--iso-inner-weight);
+  }
+
+  .iso-crease,
+  .iso-bevel {
+    stroke-width: var(--iso-inner-weight);
+  }
+
+  .iso-line[data-tone="lit"] {
+    stroke: var(--iso-lit);
+  }
+
+  .iso-line[data-tone="blue"] {
+    stroke: var(--iso-blue);
+  }
+
+  .iso-dots circle {
+    fill: var(--iso-dot);
+    stroke: none;
+    opacity: 0.32;
+  }
+
+  .iso-dots[data-tone="hi"] circle {
+    opacity: 0.85;
+  }
+
+  .iso-dots[data-tone="mid"] circle {
+    opacity: 0.45;
+  }
+
+  .iso-dots[data-tone="lo"] circle {
+    opacity: 0.24;
+  }
+
+  .iso-dots[data-tone="blue"] circle {
+    fill: var(--iso-blue);
+    opacity: 1;
+  }
+
+  .iso-face-text {
+    fill: var(--iso-mid);
+    font-family: var(--font-mono);
+    font-weight: 500;
+    letter-spacing: 0.08em;
+  }
+
+  .iso-face-text[data-tone="lo"] {
+    fill: var(--iso-lo);
+  }
+
+  .iso-needle {
+    stroke-width: 1.6px;
+  }
+
+  .iso-arc {
+    stroke-width: 1.35px;
+    opacity: 0.9;
+  }
+
+  .iso-lamp[data-active] .iso-top {
+    fill: var(--iso-blue);
   }
 }

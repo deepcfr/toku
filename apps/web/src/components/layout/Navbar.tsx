@@ -2,10 +2,11 @@ import { Button } from "@/components/ui/button";
 import { ArrowRight02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Link } from "react-router-dom";
+import GridCrosses from "./GridCrosses";
 
 export default function Navbar() {
   return (
-    <header className="border-b-[0.5px] border-zinc-300/50 bg-white">
+    <header className="relative border-b-[0.5px] border-zinc-300/50 bg-white">
       <div className="flex h-16 items-center justify-between px-6 md:px-10">
         <Link
           to="/"
@@ -41,6 +42,7 @@ export default function Navbar() {
           </Button>
         </nav>
       </div>
+      <GridCrosses />
     </header>
   );
 }
