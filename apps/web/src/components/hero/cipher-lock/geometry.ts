@@ -1,4 +1,5 @@
 import {
+  boreClipPath,
   coil,
   corners,
   cylinder,
@@ -53,6 +54,7 @@ import {
   ROD_FRONT_Y,
   ROD_Z,
   shiftX,
+  shiftZ,
   STROKE,
   TRACK_CY,
   TRACK_X0,
@@ -78,8 +80,8 @@ export const BASE_ART = {
     cylinder(x, y, 6.5, -BASE_H - FOOT_H, 1.4, P, 24),
     cylinder(x, y, 5, -BASE_H - FOOT_H + 1.4, FOOT_H - 1.4, P, 24),
   ]),
-  slab: solid(BASE, -BASE_H, BASE_H, 14),
-  groove: planOutline(insetPlan(BASE, 4.5), 0, P, 14),
+  slab: solid(BASE, -BASE_H, BASE_H, 16),
+  groove: planOutline(insetPlan(BASE, 4.5), 0, P, 16),
   screwRings: joinPaths(BASE_SCREWS.map(([x, y]) => ring(x, y, 2.1, 0, P, 24))),
   screws: BASE_SCREWS.map(([x, y]) => at([x, y, 0])),
   plate: solid(NAMEPLATE, 0, 0.8, 8),
@@ -285,8 +287,10 @@ export const CARRIAGE_ART = {
     )
   ),
   thumbBase: cylinder(LATCH_CX, LATCH_CY, 5.4, CARRIAGE_TOP, 1.8, P, 48),
-  thumbCap: cylinder(LATCH_CX, LATCH_CY, 3.8, CARRIAGE_TOP + 1.8, 1.4, P, 48),
-  thumbRing: ring(LATCH_CX, LATCH_CY, 2.2, CARRIAGE_TOP + 3.2, P, 36),
+  thumbBore: ring(LATCH_CX, LATCH_CY, 3.8, CARRIAGE_TOP + 1.8, P, 36),
+  thumbClip: boreClipPath(LATCH_CX, LATCH_CY, 3.85, CARRIAGE_TOP + 1.8, P),
+  thumbCap: cylinder(LATCH_CX, LATCH_CY, 3.8, CARRIAGE_TOP - 0.6, 4.4, P, 48),
+  thumbRing: ring(LATCH_CX, LATCH_CY, 2.2, CARRIAGE_TOP + 3.8, P, 36),
   screws: [
     at([CARRIAGE_X0 + 4, CARRIAGE_Y0 + 4, CARRIAGE_TOP]),
     at([CARRIAGE_X0 + 4, CARRIAGE_Y0 + CARRIAGE_D - 4, CARRIAGE_TOP]),
@@ -316,8 +320,14 @@ export const TRACK_FRONT_ART = {
   pinCollars: PIN_YS.map(py =>
     cylinder(BRIDGE_X0 + BRIDGE_W / 2, py, 3.2, BRIDGE_TOP, 1.5, P, 36)
   ),
+  pinBores: PIN_YS.map(py =>
+    ring(BRIDGE_X0 + BRIDGE_W / 2, py, 2.2, BRIDGE_TOP + 1.5, P, 32)
+  ),
+  pinClips: PIN_YS.map(py =>
+    boreClipPath(BRIDGE_X0 + BRIDGE_W / 2, py, 2.25, BRIDGE_TOP + 1.5, P)
+  ),
   pinCaps: PIN_YS.map(py =>
-    cylinder(BRIDGE_X0 + BRIDGE_W / 2, py, 2.2, BRIDGE_TOP + 1.5, 2.6, P, 36)
+    cylinder(BRIDGE_X0 + BRIDGE_W / 2, py, 2.2, BRIDGE_TOP - 1.2, 5.1, P, 36)
   ),
   stopR: solid(STOP_R, 0, 10, 6),
   stopRScrews: [
@@ -407,13 +417,13 @@ export const DIAL_ART = {
   hub: cylinder(DIAL_CX, DIAL_CY, 3, DIAL_TOP + 0.1, 1.8, P, 40),
   hubRing: ring(DIAL_CX, DIAL_CY, 1.4, DIAL_TOP + 1.9, P, 28),
   crownNeck: solid(
-    { x: DIAL_CX + DIAL_R - 0.8, y: DIAL_CY - 2.4, w: 4.4, d: 4.8, r: 1.0 },
+    { x: DIAL_CX + DIAL_R - 1.2, y: DIAL_CY - 2.4, w: 7.4, d: 4.8, r: 1.0 },
     DIAL_Z + 2,
     4.6,
     6
   ),
   crownCap: solid(
-    { x: DIAL_CX + DIAL_R + 3, y: DIAL_CY - 3.4, w: 3.4, d: 6.8, r: 1.2 },
+    { x: DIAL_CX + DIAL_R + 2.8, y: DIAL_CY - 3.4, w: 3.4, d: 6.8, r: 1.2 },
     DIAL_Z + 1.2,
     6.2,
     6
@@ -429,8 +439,19 @@ export const DIAL_ART = {
   ),
 };
 
+export interface LockPose {
+  dial: number;
+  thumbLock: number;
+  pins: readonly [number, number, number];
+  crownPull: number;
+  active: boolean;
+}
+
 export interface LockFrame {
   carriageTransform: string;
+  thumbTransform: string;
+  pinTransforms: [string, string, string];
+  crownTransform: string;
   coilBack: string;
   coilFront: string;
   needle: string;
@@ -438,11 +459,22 @@ export interface LockFrame {
   active: boolean;
 }
 
-const ARC_STEPS = 48;
+const ARC_STEPS = 64;
 const ARC_R = 19.5;
+const PIN_DROP = -1.8;
+const THUMB_DROP = -1.4;
+const CROWN_PULL = 2.4;
 
-export function frameOf(progress: number): LockFrame {
-  const clamped = Math.max(0, Math.min(1, progress));
+const clamp01 = (t: number) => Math.max(0, Math.min(1, t));
+
+export function frameOf({
+  dial,
+  thumbLock,
+  pins,
+  crownPull,
+  active,
+}: LockPose): LockFrame {
+  const clamped = clamp01(dial);
   const dx = (1 - clamped) * STROKE;
   const carriageLeft = CARRIAGE_X0 + dx;
   const spring = coil(
@@ -453,7 +485,7 @@ export function frameOf(progress: number): LockFrame {
     COIL_TURNS,
     "x",
     P,
-    24
+    32
   );
 
   const angle = DIAL_ZERO_ANGLE - clamped * DIAL_SWEEP;
@@ -486,10 +518,17 @@ export function frameOf(progress: number): LockFrame {
 
   return {
     carriageTransform: shiftX(dx),
+    thumbTransform: shiftZ(THUMB_DROP * clamp01(thumbLock)),
+    pinTransforms: [
+      shiftZ(PIN_DROP * clamp01(pins[0])),
+      shiftZ(PIN_DROP * clamp01(pins[1])),
+      shiftZ(PIN_DROP * clamp01(pins[2])),
+    ],
+    crownTransform: shiftX(CROWN_PULL * clamp01(crownPull)),
     coilBack: spring.back,
     coilFront: spring.front,
     needle,
     arc,
-    active: clamped > 0.015,
+    active,
   };
 }

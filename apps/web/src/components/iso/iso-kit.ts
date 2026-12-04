@@ -326,6 +326,31 @@ export const ring = (
   steps = 40
 ) => onTop(circleRing(cx, cy, radius, steps), z, projection, true);
 
+export function boreClipPath(
+  cx: number,
+  cy: number,
+  radius: number,
+  z: number,
+  projection: Projection,
+  topY = -30
+) {
+  const [vx, vy] = towardViewer(projection);
+  const facing = Math.atan2(vy, vx);
+  const arc: Flat[] = [];
+  for (let step = 0; step <= 36; step++) {
+    const angle = facing - Math.PI / 2 + (step / 36) * Math.PI;
+    arc.push(
+      iso(
+        [cx + radius * Math.cos(angle), cy + radius * Math.sin(angle), z],
+        projection
+      )
+    );
+  }
+  const leftEdge = arc[arc.length - 1]!;
+  const rightEdge = arc[0]!;
+  return pathOf([...arc, [leftEdge[0], topY], [rightEdge[0], topY]], true);
+}
+
 export function corners({ x, y, w, d }: Plan, inset = 0): Plane[] {
   return [
     [x + inset, y + inset],

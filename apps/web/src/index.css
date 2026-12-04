@@ -262,14 +262,14 @@
     --iso-lit-top: #ffffff;
     --iso-lit-shade: #f4f4f5;
     --iso-hi: #18181b;
-    --iso-mid: #71717a;
-    --iso-lo: #a1a1aa;
-    --iso-faint: #e4e4e7;
+    --iso-mid: #52525b;
+    --iso-lo: #71717a;
+    --iso-faint: #d4d4d8;
     --iso-lit: #09090b;
     --iso-dot: #3f3f46;
     --iso-blue: var(--color-blue-600);
-    --iso-weight: 0.9px;
-    --iso-inner-weight: 0.7px;
+    --iso-weight: 1px;
+    --iso-inner-weight: 0.8px;
   }
 
   .iso-svg {
@@ -277,7 +277,6 @@
     width: 100%;
     height: auto;
     overflow: visible;
-    shape-rendering: geometricPrecision;
   }
 
   .iso-svg path,
@@ -300,7 +299,7 @@
   }
 
   .iso-shade {
-    stroke-width: 0.4px;
+    stroke-width: 0.5px;
     stroke-linejoin: round;
   }
 

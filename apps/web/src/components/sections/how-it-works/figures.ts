@@ -1,5 +1,6 @@
 import {
   axisVector,
+  boreClipPath,
   coil,
   corners,
   cylinder,
@@ -7,7 +8,6 @@ import {
   insetPlan,
   iso,
   lineOnTop,
-  pathOf,
   planOutline,
   ring,
   segment,
@@ -54,19 +54,6 @@ const PIN_COLLAR_TOP = 8.3;
 const PIN_SHAFT_Z0 = 4.5;
 const Z_PX_PER_UNIT = iso([0, 0, 1], MINI_P)[1] - iso([0, 0, 0], MINI_P)[1];
 
-function boreClipPath(cx: number, cy: number, radius: number, z: number) {
-  const arc: Flat[] = [];
-  for (let step = 0; step <= 24; step++) {
-    const angle = (-45 + (step / 24) * 180) * (Math.PI / 180);
-    arc.push(
-      pt([cx + radius * Math.cos(angle), cy + radius * Math.sin(angle), z])
-    );
-  }
-  const leftEdge = arc[arc.length - 1]!;
-  const rightEdge = arc[0]!;
-  return pathOf([...arc, [leftEdge[0], -20], [rightEdge[0], -20]], true);
-}
-
 const PIN_SPECS = [
   { x: -10, restHeight: 2.4, shearHeight: 4.6, delayMs: 0, accent: undefined },
   {
@@ -88,7 +75,7 @@ export const IDENTITY_ART = {
   pins: PIN_SPECS.map(pin => ({
     collar: cylinder(pin.x, 0, 3.6, 7, 1.3, MINI_P, 40),
     bore: ring(pin.x, 0, 2.3, PIN_COLLAR_TOP, MINI_P, 36),
-    clip: boreClipPath(pin.x, 0, 2.35, PIN_COLLAR_TOP),
+    clip: boreClipPath(pin.x, 0, 2.35, PIN_COLLAR_TOP, MINI_P, -20),
     cap: cylinder(
       pin.x,
       0,

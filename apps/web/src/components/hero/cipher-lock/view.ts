@@ -76,7 +76,7 @@ export const P: Projection = fitProjection(
       {
         x: DIAL_CX - DIAL_R,
         y: DIAL_CY - DIAL_R,
-        w: DIAL_R * 2 + 8,
+        w: DIAL_R * 2 + 10,
         d: DIAL_R * 2,
         r: 0,
       },
@@ -92,3 +92,5 @@ export const P: Projection = fitProjection(
 export const at = (point: Point3): Flat => iso(point, P);
 
 export const shiftX = (x: number) => translateAlong(P, [x, 0, 0]);
+
+export const shiftZ = (z: number) => translateAlong(P, [0, 0, z]);
