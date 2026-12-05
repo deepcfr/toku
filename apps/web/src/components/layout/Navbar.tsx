@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { SoundToggle } from "@/components/ui/sound";
 import { ArrowRight02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Link } from "react-router-dom";
@@ -15,7 +16,9 @@ export default function Navbar() {
           toku.
         </Link>
 
-        <nav aria-label="Primary" className="flex items-center gap-4">
+        <nav aria-label="Primary" className="flex items-center gap-3">
+          <SoundToggle className="text-zinc-500 hover:bg-zinc-100 hover:text-zinc-950" />
+
           <a
             href="https://github.com/deepcfr/toku"
             target="_blank"

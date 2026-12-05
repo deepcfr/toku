@@ -1,6 +1,7 @@
 import Hero from "@/components/hero/Hero";
 import ChannelModes from "@/components/sections/ChannelModes";
 import HowItWorks from "@/components/sections/HowItWorks";
+import InboxSpotlight from "@/components/sections/InboxSpotlight";
 import { ProgressiveBlur } from "@/components/ui/progressive-blur";
 
 export default function HomePage() {
@@ -8,6 +9,7 @@ export default function HomePage() {
     <>
       <Hero />
       <ChannelModes />
+      <InboxSpotlight />
       <HowItWorks />
       <ProgressiveBlur
         fixed

@@ -145,7 +145,7 @@ export default function ChannelModes() {
             />
 
             <div className="mt-4 flex items-center gap-2.5">
-              <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-md border border-zinc-200 bg-zinc-50 text-zinc-900">
+              <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-md border border-amber-200/80 bg-amber-50/60 text-amber-600">
                 <HugeiconsIcon icon={InboxIcon} size={14} strokeWidth={2} />
               </span>
               <h3 className="text-[17px] font-semibold tracking-tight text-zinc-950">
@@ -186,7 +186,7 @@ export default function ChannelModes() {
           <DirectMessageSchematic />
 
           <div className="flex items-center gap-2.5">
-            <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-md border border-zinc-200 bg-zinc-50 text-zinc-900">
+            <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-md border border-blue-200/80 bg-blue-50/60 text-blue-600">
               <HugeiconsIcon icon={ChatLock01Icon} size={14} strokeWidth={2} />
             </span>
             <h3 className="text-[16px] font-semibold tracking-tight text-zinc-950">
@@ -220,7 +220,7 @@ export default function ChannelModes() {
           <RoomSchematic />
 
           <div className="flex items-center gap-2.5">
-            <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-md border border-zinc-200 bg-zinc-50 text-zinc-900">
+            <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-md border border-emerald-200/80 bg-emerald-50/60 text-emerald-600">
               <HugeiconsIcon icon={UserGroupIcon} size={14} strokeWidth={2} />
             </span>
             <h3 className="text-[16px] font-semibold tracking-tight text-zinc-950">
