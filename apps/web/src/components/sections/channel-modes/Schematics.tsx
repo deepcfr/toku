@@ -208,7 +208,7 @@ export function InboxSchematic() {
           <CornerFrame
             size="xs"
             variant="dashed"
-            className="inline-flex shrink-0 items-center gap-1.5 font-mono text-[9px] font-semibold text-blue-700 uppercase"
+            className="inline-flex shrink-0 items-center gap-1.5 font-departure text-[9.5px] text-blue-700 uppercase"
           >
             <span className="relative flex size-1.5 items-center justify-center">
               {isSealing ? (
@@ -359,7 +359,7 @@ export function InboxSchematic() {
                 <CornerFrame
                   size="xs"
                   variant="solid"
-                  className="font-mono text-[8.5px] font-semibold text-blue-700 uppercase"
+                  className="font-departure text-[9px] text-blue-700 uppercase"
                 >
                   9:16 PNG
                 </CornerFrame>
@@ -589,8 +589,8 @@ export function RoomSchematic() {
                   onClick={() => setSelectedTtl(ttl)}
                   className={
                     active
-                      ? "cursor-pointer rounded-[3px] bg-zinc-950 px-1.5 py-0.5 text-[10px] font-medium text-white tabular-nums transition-transform duration-150 active:scale-[0.95] motion-reduce:transition-none"
-                      : "cursor-pointer rounded-[3px] border border-zinc-200 bg-zinc-50 px-1.5 py-0.5 text-[10px] font-medium text-zinc-600 tabular-nums transition-colors duration-150 hover:border-zinc-300 hover:text-zinc-950 active:scale-[0.95] motion-reduce:transition-none"
+                      ? "cursor-pointer rounded-[3px] bg-zinc-950 px-1.5 py-0.5 font-departure text-[10px] text-white tabular-nums transition-transform duration-150 active:scale-[0.95] motion-reduce:transition-none"
+                      : "cursor-pointer rounded-[3px] border border-zinc-200 bg-zinc-50 px-1.5 py-0.5 font-departure text-[10px] text-zinc-600 tabular-nums transition-colors duration-150 hover:border-zinc-300 hover:text-zinc-950 active:scale-[0.95] motion-reduce:transition-none"
                   }
                 >
                   {ttl}

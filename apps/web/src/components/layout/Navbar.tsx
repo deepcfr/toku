@@ -4,6 +4,7 @@ import { ArrowRight02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Link } from "react-router-dom";
 import GridCrosses from "./GridCrosses";
+import TokuLogo from "./TokuLogo";
 
 export default function Navbar() {
   return (
@@ -11,9 +12,10 @@ export default function Navbar() {
       <div className="flex h-16 items-center justify-between px-6 md:px-10">
         <Link
           to="/"
-          className="rounded-md py-1 text-[23px] font-medium tracking-tighter text-zinc-950 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          aria-label="toku home"
+          className="inline-flex items-center rounded-md py-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         >
-          toku.
+          <TokuLogo />
         </Link>
 
         <nav aria-label="Primary" className="flex items-center gap-3">

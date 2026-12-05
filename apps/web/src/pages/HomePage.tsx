@@ -3,6 +3,7 @@ import ChannelModes from "@/components/sections/ChannelModes";
 import DirectMessagesSpotlight from "@/components/sections/DirectMessagesSpotlight";
 import HowItWorks from "@/components/sections/HowItWorks";
 import InboxSpotlight from "@/components/sections/InboxSpotlight";
+import WireInspector from "@/components/sections/WireInspector";
 import { ProgressiveBlur } from "@/components/ui/progressive-blur";
 
 export default function HomePage() {
@@ -13,6 +14,7 @@ export default function HomePage() {
       <InboxSpotlight />
       <DirectMessagesSpotlight />
       <HowItWorks />
+      <WireInspector />
       <ProgressiveBlur
         fixed
         position="bottom"

@@ -11,7 +11,7 @@ export default function Hero() {
       <div className="grid grid-cols-1 items-center gap-8 px-6 py-12 md:grid-cols-[1.06fr_0.94fr] md:gap-5 md:px-10 md:py-16">
         <div className="min-w-0">
           {/* TODO: Verify encryption, zero-account, and browser key claims against packages/crypto and apps/api */}
-          <p className="font-mono text-[10px] font-semibold tracking-tight text-zinc-500 uppercase">
+          <p className="font-departure text-[10.5px] tracking-tight text-zinc-500 uppercase">
             Zero Accounts · Rooms · 1:1 DMs · Anon Inbox
           </p>
 

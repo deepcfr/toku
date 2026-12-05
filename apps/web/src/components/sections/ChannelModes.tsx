@@ -110,7 +110,7 @@ export default function ChannelModes() {
       <div className="relative border-b-[0.5px] border-zinc-300/50 bg-white px-6 py-8 md:px-10 md:py-10">
         <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
           <div>
-            <p className="font-mono text-[10px] font-semibold tracking-tight text-zinc-500 uppercase">
+            <p className="font-departure text-[10.5px] tracking-tight text-zinc-500 uppercase">
               Three Channels
             </p>
             <h2

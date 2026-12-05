@@ -167,7 +167,7 @@ export default function InboxSpotlight() {
       <div className="relative border-b-[0.5px] border-zinc-300/50 bg-white px-6 py-8 md:px-10 md:py-10">
         <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
           <div>
-            <p className="font-mono text-[10px] font-semibold tracking-tight text-zinc-500 uppercase">
+            <p className="font-departure text-[10.5px] tracking-tight text-zinc-500 uppercase">
               01 / Anonymous Inbox
             </p>
             <h2
@@ -442,7 +442,7 @@ export default function InboxSpotlight() {
         <div className="flex flex-col justify-center bg-zinc-50/25 p-6 md:p-8">
           <SchematicWell className="p-4">
             <div className="flex items-center justify-between gap-2 border-b border-dashed border-zinc-300/80 pb-2.5">
-              <span className="font-mono text-[9.5px] font-semibold text-zinc-500 uppercase tabular-nums">
+              <span className="font-departure text-[10px] text-zinc-500 uppercase tabular-nums">
                 {isReceipt ? "RECEIPT" : "SLIP"} ·{" "}
                 {format === "9:16" ? "1080×1920" : "1080×1350"}
               </span>
@@ -601,7 +601,7 @@ export default function InboxSpotlight() {
                       <span className="size-1.5 rounded-full bg-emerald-500" />
                       Deletes after read
                     </span>
-                    <span className="font-semibold tracking-tight text-zinc-950">
+                    <span className="font-departure text-[11px] tracking-tight text-zinc-950">
                       toku.
                     </span>
                   </div>

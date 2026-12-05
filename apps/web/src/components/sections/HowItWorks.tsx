@@ -298,7 +298,7 @@ export default function HowItWorks() {
   return (
     <section id="how-it-works" aria-labelledby="how-it-works-heading">
       <div className="relative border-b-[0.5px] border-zinc-300/50 bg-white px-6 py-8 md:px-10 md:py-10">
-        <p className="font-mono text-[10px] font-semibold tracking-tight text-zinc-500 uppercase">
+        <p className="font-departure text-[10.5px] tracking-tight text-zinc-500 uppercase">
           How It Works
         </p>
         <h2
@@ -314,7 +314,7 @@ export default function HowItWorks() {
       <div className="relative grid grid-cols-1 divide-y-[0.5px] divide-zinc-300/50 border-b-[0.5px] border-zinc-300/50 bg-white md:grid-cols-3 md:divide-x-[0.5px] md:divide-y-0">
         {STEPS.map(step => (
           <div key={step.num} className="flex flex-col p-6 md:p-7">
-            <p className="font-mono text-[10px] font-semibold tracking-tight text-zinc-400 uppercase">
+            <p className="font-departure text-[10.5px] tracking-tight text-zinc-400 uppercase">
               {step.num}
             </p>
             {step.figure}

@@ -220,7 +220,7 @@ export default function DirectMessagesSpotlight() {
       <div className="relative border-b-[0.5px] border-zinc-300/50 bg-white px-6 py-8 md:px-10 md:py-10">
         <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
           <div>
-            <p className="font-mono text-[10px] font-semibold tracking-tight text-zinc-500 uppercase">
+            <p className="font-departure text-[10.5px] tracking-tight text-zinc-500 uppercase">
               02 / 1:1 Direct Messages
             </p>
             <h2
@@ -300,7 +300,7 @@ export default function DirectMessagesSpotlight() {
                   </span>
                 </div>
 
-                <div className="font-mono text-[11px] font-semibold tracking-wider text-zinc-900 tabular-nums">
+                <div className="font-departure text-[11px] tracking-wider text-zinc-900 tabular-nums">
                   {purged ? (
                     <span className="text-zinc-400">-- -- · -- -- · -- --</span>
                   ) : (
@@ -402,7 +402,7 @@ export default function DirectMessagesSpotlight() {
         <div className="flex flex-col justify-center bg-zinc-50/25 p-6 md:p-8">
           <SchematicWell className="p-4">
             <div className="flex items-center justify-between gap-2 border-b border-dashed border-zinc-300/80 pb-2.5">
-              <span className="font-mono text-[9.5px] font-semibold text-zinc-500 uppercase">
+              <span className="font-departure text-[10px] text-zinc-500 uppercase">
                 PRIVATE 1:1 CHAT
               </span>
               <span className="inline-flex items-center gap-1.5 rounded border border-zinc-200 bg-white px-2 py-0.5 text-[10.5px] font-medium text-zinc-600">
@@ -438,7 +438,7 @@ export default function DirectMessagesSpotlight() {
 
                 <span
                   ref={relayRef}
-                  className="relative z-10 rounded border border-zinc-200 bg-zinc-50 px-2 py-0.5 font-mono text-[8.5px] font-semibold text-zinc-600 uppercase"
+                  className="relative z-10 rounded border border-zinc-200 bg-zinc-50 px-2 py-0.5 font-departure text-[9px] text-zinc-600 uppercase"
                 >
                   {purged ? "CLOSED" : "PRIVATE"}
                 </span>
@@ -596,7 +596,7 @@ export default function DirectMessagesSpotlight() {
                             </span>
 
                             <div className="flex items-center gap-2">
-                              <span className="inline-flex items-center gap-1 font-mono text-[9px] font-semibold text-red-600 tabular-nums">
+                              <span className="inline-flex items-center gap-1 font-departure text-[9.5px] text-red-600 tabular-nums">
                                 <svg
                                   viewBox="0 0 14 14"
                                   className="size-3.5 shrink-0"
