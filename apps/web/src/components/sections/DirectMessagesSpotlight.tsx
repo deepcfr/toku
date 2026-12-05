@@ -54,10 +54,10 @@ const QUICK_SENDS: readonly {
   sender: "Vutu" | "Deep";
 }[] = [
   { label: "where are u rn?", text: "where are u rn?", sender: "Deep" },
-  { label: "secret drop: 221B", text: "secret drop: 221B", sender: "Vutu" },
+  { label: "omw 5 mins", text: "omw 5 mins", sender: "Vutu" },
   {
-    label: "burn after reading",
-    text: "burn this right after reading",
+    label: "dont tell anyone",
+    text: "dont tell anyone",
     sender: "Deep",
   },
 ];

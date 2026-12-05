@@ -1,5 +1,6 @@
 import Hero from "@/components/hero/Hero";
 import ChannelModes from "@/components/sections/ChannelModes";
+import ClosingFooter from "@/components/sections/ClosingFooter";
 import DirectMessagesSpotlight from "@/components/sections/DirectMessagesSpotlight";
 import HowItWorks from "@/components/sections/HowItWorks";
 import InboxSpotlight from "@/components/sections/InboxSpotlight";
@@ -15,6 +16,7 @@ export default function HomePage() {
       <DirectMessagesSpotlight />
       <HowItWorks />
       <WireInspector />
+      <ClosingFooter />
       <ProgressiveBlur
         fixed
         position="bottom"
