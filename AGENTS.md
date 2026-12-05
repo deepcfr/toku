@@ -226,11 +226,11 @@ This product is built end-to-end across frontend (`@toku/client`) and backend (`
 
 ### Web Frontend (`apps/web`) Wireframe & App Routes
 
-- **Landing Page (`/`)**: Iterated section by section inside [HomePage.tsx](file:///Users/deep/Dev/toku/apps/web/src/pages/HomePage.tsx):
+- **Landing Page (`/`)**: Iterated section by section inside [HomePage.tsx](file:///Users/deep/Dev/toku/apps/web/src/pages/HomePage.tsx), with a fixed bottom [progressive-blur.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/ui/progressive-blur.tsx) viewport overlay (`88px`, stays visible through full-page scroll):
   - `[0]` Navbar ([Navbar.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/layout/Navbar.tsx)): implemented.
-  - `[1]` Hero ([Hero.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/hero/Hero.tsx) + [CipherLock.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/hero/cipher-lock/CipherLock.tsx) + animated `CornerFrame`): implemented.
-  - `[2]` Three Channels Overview ([ChannelModes.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/sections/ChannelModes.tsx) + [Schematics.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/sections/channel-modes/Schematics.tsx)): implemented.
-  - `[3]` Spotlight A: Anonymous Inbox + Live Shareable Question Card Builder (`#inbox`): planned next.
+  - `[1]` Hero ([Hero.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/hero/Hero.tsx) + [CipherLock.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/hero/cipher-lock/CipherLock.tsx) + animated `CornerFrame`): implemented. **Do not modify `CipherLock` SVG/isometric geometry.**
+  - `[2]` Three Channels Overview ([ChannelModes.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/sections/ChannelModes.tsx) + [Schematics.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/sections/channel-modes/Schematics.tsx)): implemented with user-friendly plain copy and interactive DM reveal + `15m / 1h / 24h` TTL switcher.
+  - `[3]` Spotlight A: Anonymous Inbox + Live Shareable Question Card Builder (`#inbox`): **next up**. Two-column framed band matching `ChannelModes` (`0.5px` dividers + `GridCrosses` + sharp `SchematicWell` + `CornerMarker` + `CornerFrame`), with sample question switcher, `9:16` Story vs `4:5` Feed format toggle, simulated Hashcash PoW + AES-GCM send state, and live monochrome PNG-style card preview (`trytoku.xyz/ask/snigdha`, `MiniIdenticon`).
   - `[4]` Spotlight B: 1:1 DMs, Identicons, Burn Timers & Mutual Purge (`#direct-messages`): planned.
   - `[5]` How It Works ([HowItWorks.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/sections/HowItWorks.tsx) with 3 isometric CAD rigs): implemented and preserved.
   - `[6]` `0xaa` Binary Wire Inspector & Zero-Knowledge Trust Boundary: planned.
@@ -239,3 +239,4 @@ This product is built end-to-end across frontend (`@toku/client`) and backend (`
   - `/dashboard`: Keypair identity manager, Create Room / 1:1 DM / Claim `/ask/:handle` controls, Join by token, recent active sessions, Inbox viewer & PNG Question Card exporter.
   - `/room/:token` & `/dm/:token`: Real-time WebSocket chat UI (`0xaa` binary frames), geometric identicons, burn rings, dissolve transitions, hold-to-reveal, and mutual `[Purge]`.
   - `/ask/:handle`: Account-free public submission flow with Hashcash solver and browser-local sealed-box encryption.
+- **Iteration Workflow Preference**: Skip re-running full `format`, `lint`, and `check-types` commands after every small edit (`lint-staged` enforces formatting and ESLint on commit); run targeted checks when finishing a feature or debugging.
