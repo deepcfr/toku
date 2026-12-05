@@ -24,19 +24,19 @@ type SpecChip = {
 };
 
 const INBOX_SPECS: readonly SpecChip[] = [
-  { icon: Shield01Icon, label: "PoW guard" },
-  { icon: EyeOffIcon, label: "Auto-delete" },
-  { icon: Download01Icon, label: "Story PNG" },
+  { icon: Shield01Icon, label: "Spam filter" },
+  { icon: EyeOffIcon, label: "Deletes on read" },
+  { icon: Download01Icon, label: "Story cards" },
 ];
 
 const DM_SPECS: readonly SpecChip[] = [
-  { icon: Shield01Icon, label: "Identicons" },
-  { icon: EyeOffIcon, label: "Hold to read" },
+  { icon: Shield01Icon, label: "Visual verify" },
+  { icon: EyeOffIcon, label: "Tap to reveal" },
 ];
 
 const ROOM_SPECS: readonly SpecChip[] = [
   { icon: Clock01Icon, label: "15m / 1h / 24h" },
-  { icon: Key01Icon, label: "Passphrase" },
+  { icon: Key01Icon, label: "Password lock" },
 ];
 
 function SpecTag({ icon, label }: SpecChip) {
@@ -111,16 +111,15 @@ export default function ChannelModes() {
               id="channels-heading"
               className="mt-2.5 text-[24px] leading-[1.14] font-semibold tracking-tighter text-zinc-950 md:text-[28px]"
             >
-              Pick how a{" "}
+              Three ways to talk in{" "}
               <CornerFrame size="sm" variant="dashed">
-                message
-              </CornerFrame>{" "}
-              moves.
+                private.
+              </CornerFrame>
             </h2>
           </div>
 
-          <p className="max-w-[32ch] text-[13px] leading-relaxed font-medium text-zinc-500 md:text-right">
-            One keypair covers your inbox link, 1:1 threads, and group rooms.
+          <p className="max-w-[34ch] text-[13px] leading-relaxed font-medium text-zinc-500 md:text-right">
+            Set up an anonymous link, chat one-on-one, or spin up a quick group.
           </p>
         </div>
 
@@ -148,9 +147,9 @@ export default function ChannelModes() {
             </div>
 
             <p className="mt-2.5 max-w-[42ch] text-[13.5px] leading-relaxed font-medium text-zinc-500">
-              Share one public link anywhere. Senders solve a fast proof-of-work
-              puzzle, seal directly to your key, and clean replies export as
-              monochrome Story cards.
+              Put one link in your bio for honest questions. Anyone can write to
+              you without creating an account, spam gets filtered out, and clean
+              replies export straight into Story cards.
             </p>
 
             <div className="mt-4 flex flex-wrap gap-1.5">
@@ -161,7 +160,7 @@ export default function ChannelModes() {
 
             <div className="mt-4 flex items-center justify-between border-t border-dashed border-zinc-200/80 pt-3">
               <span className="text-[11.5px] font-medium text-zinc-400">
-                Zero sender login
+                No account to reply
               </span>
               <ChannelLink href="#inbox" label="Preview card flow" />
             </div>
@@ -175,7 +174,7 @@ export default function ChannelModes() {
 
       <div className="relative grid grid-cols-1 divide-y-[0.5px] divide-zinc-300/50 border-b-[0.5px] border-zinc-300/50 bg-white md:grid-cols-2 md:divide-x-[0.5px] md:divide-y-0">
         <div className="flex flex-col p-6 md:p-8">
-          <RoutePill prefix="dm_<token>" badge="2 Peers" frame="dashed" />
+          <RoutePill prefix="dm_<token>" badge="Private 1:1" frame="dashed" />
 
           <DirectMessageSchematic />
 
@@ -189,8 +188,9 @@ export default function ChannelModes() {
           </div>
 
           <p className="mt-2 flex-1 text-[13.5px] leading-relaxed font-medium text-zinc-500">
-            Verify keys with geometric identicons, blur messages until tapped,
-            or trigger a mutual purge that clears both sides at once.
+            Chat privately one-on-one with simple visual badges to verify who
+            you&apos;re talking to. Hide sensitive messages until tapped, or
+            wipe both screens at once.
           </p>
 
           <div className="mt-4 flex flex-wrap gap-1.5">
@@ -201,9 +201,9 @@ export default function ChannelModes() {
 
           <div className="mt-4 flex items-center justify-between border-t border-dashed border-zinc-200/80 pt-3">
             <span className="text-[11.5px] font-medium text-zinc-400">
-              Mutual instant wipe
+              Clears both sides at once
             </span>
-            <ChannelLink href="#direct-messages" label="Inspect controls" />
+            <ChannelLink href="#direct-messages" label="See live controls" />
           </div>
         </div>
 
@@ -222,8 +222,9 @@ export default function ChannelModes() {
           </div>
 
           <p className="mt-2 flex-1 text-[13.5px] leading-relaxed font-medium text-zinc-500">
-            Multi-party spaces locked to 15m, 1h, or 24h at creation with
-            optional passphrase gating. Activity never extends the clock.
+            Open a quick group chat with an optional password. Pick a 15m, 1h,
+            or 24h timer upfront, and once time runs out, the whole chat
+            disappears.
           </p>
 
           <div className="mt-4 flex flex-wrap gap-1.5">
@@ -234,9 +235,9 @@ export default function ChannelModes() {
 
           <div className="mt-4 flex items-center justify-between border-t border-dashed border-zinc-200/80 pt-3">
             <span className="text-[11.5px] font-medium text-zinc-400">
-              Fixed clock on relay
+              Timers never extend
             </span>
-            <ChannelLink href="#how-it-works" label="How TTL works" />
+            <ChannelLink href="#how-it-works" label="How timers work" />
           </div>
         </div>
 
