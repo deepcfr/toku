@@ -74,10 +74,10 @@ const STAMP_ORDER: readonly PixelStampKind[] = ["frog", "cat", "octopus"];
 type PowStep = "idle" | "solving" | "sealed" | "delivered";
 
 const POW_LABELS: Record<PowStep, string> = {
-  idle: "Spam shield ready · Browser puzzle",
-  solving: "Solving quick puzzle...",
-  sealed: "Sealing question...",
-  delivered: "Delivered · Swept on read",
+  idle: "Spam filter ready",
+  solving: "Checking for spam...",
+  sealed: "Locking note...",
+  delivered: "Sent · Deletes on read",
 };
 
 const RECEIPT_BARS = [2, 4, 1, 3, 1, 5, 2, 1, 4, 3, 1, 3, 2, 4, 1];
@@ -200,8 +200,8 @@ export default function InboxSpotlight() {
                 <span className="font-mono text-[9.5px] font-semibold tracking-tight text-zinc-400 uppercase">
                   Bio Link
                 </span>
-                <span className="font-mono text-[9.5px] font-medium text-zinc-400 uppercase tabular-nums">
-                  {activeSample.bytes} B Sealed
+                <span className="font-mono text-[9.5px] font-medium text-zinc-400 uppercase">
+                  Ready to share
                 </span>
               </div>
 
@@ -305,7 +305,7 @@ export default function InboxSpotlight() {
                   strokeWidth={2}
                   className="text-amber-500"
                 />
-                <span>{powStep === "idle" ? "Test send" : "Replay send"}</span>
+                <span>{powStep === "idle" ? "Test send" : "Send again"}</span>
               </button>
             </div>
 
@@ -327,7 +327,7 @@ export default function InboxSpotlight() {
                     size={11}
                     strokeWidth={2}
                   />
-                  {hasPii ? "Email or phone detected" : "Safe-share clear"}
+                  {hasPii ? "Email or phone detected" : "Safe to share"}
                 </span>
               </div>
 
@@ -421,7 +421,7 @@ export default function InboxSpotlight() {
 
             <div className="flex items-center justify-between gap-3">
               <span className="text-[11.5px] font-medium text-zinc-400">
-                Exports card only · Transparent edges
+                Saves clean PNG card only
               </span>
 
               <Button
@@ -477,7 +477,7 @@ export default function InboxSpotlight() {
                   <div className="flex items-start justify-between border-b border-dashed border-zinc-300 pb-2.5">
                     <div>
                       <p className="font-mono text-[8px] font-semibold text-zinc-400 uppercase">
-                        TOKU // DROP #042
+                        TOKU // ANON NOTE
                       </p>
                       <p className="mt-0.5 text-[11.5px] font-semibold tracking-tight text-zinc-950">
                         trytoku.xyz/ask/{HANDLE}
@@ -488,17 +488,12 @@ export default function InboxSpotlight() {
 
                   <div className="space-y-1 border-b border-dashed border-zinc-200 py-2 font-mono text-[8px] text-zinc-500 uppercase">
                     <div className="flex items-baseline gap-1.5">
-                      <span className="shrink-0">CHANNEL</span>
+                      <span className="shrink-0">FROM</span>
                       <span className="min-w-0 flex-1 border-b border-dotted border-zinc-300" />
-                      <span className="shrink-0 text-zinc-900">/ASK</span>
+                      <span className="shrink-0 text-zinc-900">ANONYMOUS</span>
                     </div>
                     <div className="flex items-baseline gap-1.5">
-                      <span className="shrink-0">SENDER</span>
-                      <span className="min-w-0 flex-1 border-b border-dotted border-zinc-300" />
-                      <span className="shrink-0 text-zinc-900">UNTRACKED</span>
-                    </div>
-                    <div className="flex items-baseline gap-1.5">
-                      <span className="shrink-0">SHIELD</span>
+                      <span className="shrink-0">SPAM CHECK</span>
                       <span className="min-w-0 flex-1 border-b border-dotted border-zinc-300" />
                       <span className="shrink-0 text-emerald-600">PASSED</span>
                     </div>
@@ -507,7 +502,7 @@ export default function InboxSpotlight() {
                   <div className="my-auto space-y-2.5 py-2">
                     <div className="rounded-[2px] border border-dashed border-zinc-300 bg-zinc-50/60 p-2.5">
                       <p className="font-mono text-[8px] font-semibold text-amber-600 uppercase">
-                        Q01 // ANON DROP
+                        ASKED
                       </p>
                       <p className="mt-1 text-[12.5px] leading-snug font-semibold tracking-tight text-zinc-950">
                         &ldquo;
@@ -522,7 +517,7 @@ export default function InboxSpotlight() {
 
                     <div>
                       <p className="font-mono text-[8px] font-semibold text-zinc-400 uppercase">
-                        REPLY //
+                        ANSWER
                       </p>
                       <p className="mt-0.5 text-[13px] leading-snug font-medium wrap-break-word text-zinc-800">
                         {reply.trim() || "Write your reply..."}
@@ -541,7 +536,7 @@ export default function InboxSpotlight() {
                       ))}
                     </div>
                     <span className="font-mono text-[8px] font-semibold text-zinc-500 uppercase">
-                      TK-9F2A · SWEPT
+                      DELETES ON READ
                     </span>
                   </div>
                 </div>
@@ -604,7 +599,7 @@ export default function InboxSpotlight() {
                   <div className="relative z-10 flex items-center justify-between border-t border-zinc-200/80 pt-2.5 text-[10px] font-medium text-zinc-500">
                     <span className="inline-flex items-center gap-1.5">
                       <span className="size-1.5 rounded-full bg-emerald-500" />
-                      Swept after read
+                      Deletes after read
                     </span>
                     <span className="font-semibold tracking-tight text-zinc-950">
                       toku.

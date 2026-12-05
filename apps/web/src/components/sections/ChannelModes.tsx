@@ -224,7 +224,7 @@ export default function ChannelModes() {
               <HugeiconsIcon icon={UserGroupIcon} size={14} strokeWidth={2} />
             </span>
             <h3 className="text-[16px] font-semibold tracking-tight text-zinc-950">
-              Ephemeral Group Rooms
+              Timed Group Rooms
             </h3>
           </div>
 

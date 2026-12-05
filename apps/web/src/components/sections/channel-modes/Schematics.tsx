@@ -220,7 +220,7 @@ export function InboxSchematic() {
                 }`}
               />
             </span>
-            POW · SEALED
+            SPAM FILTER
           </CornerFrame>
         </div>
 
@@ -239,7 +239,7 @@ export function InboxSchematic() {
                     isSealing ? "text-blue-600" : ""
                   }`}
                 >
-                  INBOUND
+                  NEW NOTE
                 </span>
                 <span
                   className={`inline-flex items-center gap-1 transition-colors duration-300 ${
@@ -251,7 +251,7 @@ export function InboxSchematic() {
                     size={10}
                     strokeWidth={2}
                   />
-                  148 B
+                  PRIVATE
                 </span>
               </div>
               <div className="mt-2.5 space-y-1.5">
@@ -283,9 +283,9 @@ export function InboxSchematic() {
                   isSealing ? "text-blue-600" : ""
                 }`}
               >
-                AES-GCM
+                LOCKED
               </span>
-              <span>AUTO-SWEEP</span>
+              <span>AUTO-DELETES</span>
             </div>
           </div>
 
@@ -436,7 +436,7 @@ export function DirectMessageSchematic() {
             </span>
           </div>
           <span className="rounded border border-zinc-200 bg-white px-1.5 py-0.5 font-mono text-[8.5px] text-zinc-500 uppercase">
-            X25519
+            PRIVATE
           </span>
           <div className="relative flex h-2 min-w-0 flex-1 items-center overflow-hidden">
             <span className="h-px w-full border-t border-dashed border-zinc-300" />
@@ -570,7 +570,7 @@ export function RoomSchematic() {
         <div className="flex h-[30px] items-center justify-between gap-2 rounded border border-zinc-200 bg-white px-2.5">
           <span className="inline-flex items-center gap-1 font-mono text-[9px] font-medium text-zinc-500 uppercase">
             <HugeiconsIcon icon={Clock01Icon} size={10} strokeWidth={2} />
-            FIXED TTL
+            TIMER
           </span>
 
           <div

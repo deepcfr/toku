@@ -12,7 +12,7 @@ export default function Hero() {
         <div className="min-w-0">
           {/* TODO: Verify encryption, zero-account, and browser key claims against packages/crypto and apps/api */}
           <p className="font-mono text-[10px] font-semibold tracking-tight text-zinc-500 uppercase">
-            E2EE · Rooms · 1:1 DMs · Anon Inbox
+            Zero Accounts · Rooms · 1:1 DMs · Anon Inbox
           </p>
 
           <h1 className="mt-4 text-[34px] leading-[1.16] font-semibold tracking-tighter text-zinc-950 md:text-[38px]">
@@ -20,9 +20,10 @@ export default function Hero() {
             that expire on schedule.
           </h1>
 
-          <p className="mt-4 max-w-[39ch] text-[15px] leading-relaxed font-medium text-zinc-500/95">
-            Create keys locally in your browser. Launch fixed-TTL rooms,
-            purgeable 1:1 DMs, or an anonymous /ask inbox with shareable cards.
+          <p className="mt-4 max-w-[40ch] text-[15px] leading-relaxed font-medium text-zinc-500/95">
+            No signup, no passwords. Start a timed group chat, a
+            self-destructing 1:1 DM, or an anonymous /ask link with shareable
+            story cards.
           </p>
 
           <div className="mt-7 flex flex-wrap items-center gap-2">

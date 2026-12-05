@@ -239,7 +239,7 @@ export function exportQuestionCardPng({
   if (isReceipt) {
     ctx.fillStyle = "#a1a1aa";
     ctx.font = `600 ${Math.round(8 * s)}px "IBM Plex Mono", monospace`;
-    ctx.fillText("TOKU // DROP #042", innerX, topY + Math.round(8 * s));
+    ctx.fillText("TOKU // ANON NOTE", innerX, topY + Math.round(8 * s));
 
     ctx.fillStyle = "#09090b";
     ctx.font = `600 ${Math.round(11.5 * s)}px "Inter", sans-serif`;
@@ -274,8 +274,8 @@ export function exportQuestionCardPng({
     const ledStep = Math.round(12 * s);
     drawDottedLeaderRow(
       ctx,
-      "CHANNEL",
-      "/ASK",
+      "FROM",
+      "ANONYMOUS",
       "#18181b",
       innerX,
       ledStart,
@@ -284,26 +284,16 @@ export function exportQuestionCardPng({
     );
     drawDottedLeaderRow(
       ctx,
-      "SENDER",
-      "UNTRACKED",
-      "#18181b",
+      "SPAM CHECK",
+      "PASSED",
+      "#059669",
       innerX,
       ledStart + ledStep,
       innerW,
       ledFont
     );
-    drawDottedLeaderRow(
-      ctx,
-      "SHIELD",
-      "PASSED",
-      "#059669",
-      innerX,
-      ledStart + ledStep * 2,
-      innerW,
-      ledFont
-    );
 
-    const div2Y = ledStart + ledStep * 2 + Math.round(10 * s);
+    const div2Y = ledStart + ledStep + Math.round(10 * s);
     ctx.save();
     ctx.strokeStyle = "#e4e4e7";
     ctx.lineWidth = Math.max(2, Math.round(1 * s));
@@ -400,7 +390,7 @@ export function exportQuestionCardPng({
 
   // Center Question + Reply block (vertically centered between header and footer)
   const contentTop = isReceipt
-    ? topY + Math.round(82 * s)
+    ? topY + Math.round(70 * s)
     : topY + Math.round(27 * s);
   const footerLineY = bottomY - Math.round(26 * s);
 
@@ -452,7 +442,7 @@ export function exportQuestionCardPng({
   ctx.fillStyle = isReceipt ? "#d97706" : "#2563eb";
   ctx.font = `600 ${Math.round(8.5 * s)}px "IBM Plex Mono", monospace`;
   ctx.fillText(
-    isReceipt ? "Q01 // ANON DROP" : "ANONYMOUS NOTE",
+    isReceipt ? "ASKED" : "ANONYMOUS NOTE",
     innerX + boxPad,
     startY + boxPad + Math.round(7 * s)
   );
@@ -498,7 +488,7 @@ export function exportQuestionCardPng({
   ctx.fillStyle = "#a1a1aa";
   ctx.font = `600 ${Math.round(8.5 * s)}px "IBM Plex Mono", monospace`;
   ctx.fillText(
-    isReceipt ? "REPLY //" : "REPLY",
+    isReceipt ? "ANSWER" : "REPLY",
     innerX + rPadX,
     rStartY + rPadY + Math.round(8 * s)
   );
@@ -538,7 +528,7 @@ export function exportQuestionCardPng({
     ctx.fillStyle = "#71717a";
     ctx.font = `600 ${Math.round(8 * s)}px "IBM Plex Mono", monospace`;
     ctx.textAlign = "right";
-    ctx.fillText("TK-9F2A · SWEPT", width - pad, bottomY - Math.round(3 * s));
+    ctx.fillText("DELETES ON READ", width - pad, bottomY - Math.round(3 * s));
     ctx.textAlign = "left";
   } else {
     ctx.fillStyle = "#10b981";
@@ -555,7 +545,7 @@ export function exportQuestionCardPng({
     ctx.fillStyle = "#71717a";
     ctx.font = `500 ${Math.round(10 * s)}px "Inter", sans-serif`;
     ctx.fillText(
-      "Swept after read",
+      "Deletes after read",
       innerX + Math.round(10 * s),
       bottomY - Math.round(2 * s)
     );

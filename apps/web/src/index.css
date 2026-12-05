@@ -901,6 +901,22 @@
     animation: pow-spark 620ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
 
+  /* Section 4 ordered-dither dissolve for burning/purging DM rows. */
+  @keyframes dm-dither-dissolve {
+    0% {
+      opacity: 0;
+    }
+    40%,
+    100% {
+      opacity: 1;
+    }
+  }
+
+  .dm-dither-cell {
+    opacity: 0;
+    animation: dm-dither-dissolve 220ms steps(2, end) forwards;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .iso-pin,
     .iso-wire-shuttle,
@@ -920,7 +936,8 @@
     .cm-ttl-guard,
     .pow-cell,
     .pow-wire,
-    .pow-spark {
+    .pow-spark,
+    .dm-dither-cell {
       animation: none;
     }
 

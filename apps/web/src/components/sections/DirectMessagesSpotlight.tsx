@@ -1,0 +1,712 @@
+import GridCrosses from "@/components/layout/GridCrosses";
+import { MiniIdenticon } from "@/components/sections/channel-modes/Schematics";
+import { AnimatedBeam } from "@/components/ui/animated-beam";
+import { Button } from "@/components/ui/button";
+import { CipherRevealText } from "@/components/ui/cipher-reveal-text";
+import { CornerFrame } from "@/components/ui/corner-frame";
+import { EncryptedText } from "@/components/ui/encrypted-text";
+import { CopyIcon, EyeIcon, LockIcon } from "@/components/ui/morphing-icons";
+import { SchematicWell } from "@/components/ui/schematic-well";
+import {
+  Delete02Icon,
+  RefreshIcon,
+  SendToMobileIcon,
+  Shield01Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { useEffect, useRef, useState } from "react";
+import {
+  DmDitherDissolveOverlay,
+  DualKeyBridgeFigure,
+} from "./direct-messages/dm-iso";
+
+type DmMessage = {
+  id: string;
+  sender: "Vutu" | "Deep";
+  text: string;
+  ttlTotal: number | null;
+  secondsLeft: number | null;
+  whisper?: boolean;
+  dissolving?: boolean;
+};
+
+const INITIAL_MESSAGES: readonly DmMessage[] = [
+  {
+    id: "whisper-1",
+    sender: "Vutu",
+    text: "meet behind the library at 9 👀",
+    ttlTotal: null,
+    secondsLeft: null,
+    whisper: true,
+  },
+  {
+    id: "burn-1",
+    sender: "Deep",
+    text: "screenshot guard is on, send the code",
+    ttlTotal: 20,
+    secondsLeft: 18,
+  },
+];
+
+const QUICK_SENDS: readonly {
+  label: string;
+  text: string;
+  sender: "Vutu" | "Deep";
+}[] = [
+  { label: "where are u rn?", text: "where are u rn?", sender: "Deep" },
+  { label: "secret drop: 221B", text: "secret drop: 221B", sender: "Vutu" },
+  {
+    label: "burn after reading",
+    text: "burn this right after reading",
+    sender: "Deep",
+  },
+];
+
+const TOKEN = "dm_8f2a9c4e";
+const RING_CIRCUMFERENCE = 31.42;
+
+export default function DirectMessagesSpotlight() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const beamContainerRef = useRef<HTMLDivElement>(null);
+  const vutuRef = useRef<HTMLSpanElement>(null);
+  const relayRef = useRef<HTMLSpanElement>(null);
+  const deepRef = useRef<HTMLSpanElement>(null);
+
+  const [messages, setMessages] = useState<DmMessage[]>(() => [
+    ...INITIAL_MESSAGES,
+  ]);
+  const [draft, setDraft] = useState("");
+  const [revealed, setRevealed] = useState(false);
+  const [blackout, setBlackout] = useState(false);
+  const [purged, setPurged] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [inView, setInView] = useState(false);
+  const [lastBurnedNote, setLastBurnedNote] = useState(false);
+
+  const timersRef = useRef<number[]>([]);
+  const nextIdRef = useRef(1);
+
+  const clearTimers = () => {
+    for (const id of timersRef.current) window.clearTimeout(id);
+    timersRef.current = [];
+  };
+
+  useEffect(() => () => clearTimers(), []);
+
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+
+    const observer = new IntersectionObserver(
+      entries => {
+        setInView(Boolean(entries.at(-1)?.isIntersecting));
+      },
+      { rootMargin: "60px 0px" }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!inView || purged || blackout) return;
+
+    const interval = window.setInterval(() => {
+      setMessages(prev =>
+        prev.map(msg => {
+          if (msg.secondsLeft === null || msg.dissolving) return msg;
+          if (msg.secondsLeft <= 1) {
+            return { ...msg, secondsLeft: 0, dissolving: true };
+          }
+          return { ...msg, secondsLeft: msg.secondsLeft - 1 };
+        })
+      );
+    }, 1000);
+
+    return () => window.clearInterval(interval);
+  }, [inView, purged, blackout]);
+
+  useEffect(() => {
+    if (purged) return;
+    const dissolvingIds = messages
+      .filter(msg => msg.dissolving)
+      .map(msg => msg.id);
+
+    if (dissolvingIds.length === 0) return;
+
+    const timer = window.setTimeout(() => {
+      setMessages(prev => prev.filter(msg => !dissolvingIds.includes(msg.id)));
+      setLastBurnedNote(true);
+    }, 380);
+
+    return () => window.clearTimeout(timer);
+  }, [messages, purged]);
+
+  const handleCopyToken = () => {
+    const url = `https://trytoku.xyz/dm/${TOKEN}`;
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      void navigator.clipboard.writeText(url).catch(() => {});
+    }
+    setCopied(true);
+    const id = window.setTimeout(() => setCopied(false), 1600);
+    timersRef.current.push(id);
+  };
+
+  const handleBurnSingle = (id: string) => {
+    setMessages(prev =>
+      prev.map(msg => (msg.id === id ? { ...msg, dissolving: true } : msg))
+    );
+  };
+
+  const appendTimedDrop = (text: string, sender: "Vutu" | "Deep") => {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+
+    const id = `live-${nextIdRef.current++}`;
+    const newMsg: DmMessage = {
+      id,
+      sender,
+      text: trimmed,
+      ttlTotal: 15,
+      secondsLeft: 15,
+    };
+
+    setLastBurnedNote(false);
+    if (purged) {
+      setPurged(false);
+      setBlackout(false);
+      setMessages([INITIAL_MESSAGES[0]!, newMsg]);
+      return;
+    }
+
+    setBlackout(false);
+    setMessages(prev => {
+      const whisper = prev.find(m => m.whisper && !m.dissolving);
+      const timed = prev.filter(m => !m.whisper && !m.dissolving).slice(-1);
+      return whisper ? [whisper, ...timed, newMsg] : [...timed, newMsg];
+    });
+  };
+
+  const handleDraftSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!draft.trim()) return;
+    appendTimedDrop(draft, "Deep");
+    setDraft("");
+  };
+
+  const handlePurgeBoth = () => {
+    clearTimers();
+    setMessages(prev => prev.map(msg => ({ ...msg, dissolving: true })));
+    const t = window.setTimeout(() => {
+      setMessages([]);
+      setRevealed(false);
+      setBlackout(false);
+      setLastBurnedNote(false);
+      setPurged(true);
+    }, 380);
+    timersRef.current.push(t);
+  };
+
+  const handleRestoreDemo = () => {
+    clearTimers();
+    setPurged(false);
+    setBlackout(false);
+    setRevealed(false);
+    setLastBurnedNote(false);
+    setMessages([...INITIAL_MESSAGES]);
+  };
+
+  return (
+    <section id="direct-messages" ref={sectionRef} aria-labelledby="dm-heading">
+      <div className="relative border-b-[0.5px] border-zinc-300/50 bg-white px-6 py-8 md:px-10 md:py-10">
+        <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+          <div>
+            <p className="font-mono text-[10px] font-semibold tracking-tight text-zinc-500 uppercase">
+              02 / 1:1 Direct Messages
+            </p>
+            <h2
+              id="dm-heading"
+              className="mt-2.5 text-[24px] leading-[1.14] font-semibold tracking-tighter text-zinc-950 md:text-[28px]"
+            >
+              Private chats that leave{" "}
+              <CornerFrame size="sm" variant="solid" animate="snap">
+                nothing
+              </CornerFrame>{" "}
+              behind.
+            </h2>
+          </div>
+
+          <p className="max-w-[38ch] text-[13px] leading-relaxed font-medium text-zinc-500 md:text-right">
+            Verify each other with visual key badges, keep sensitive drops
+            hidden until tapped, and burn every line from both screens.
+          </p>
+        </div>
+
+        <GridCrosses />
+      </div>
+
+      {/* TODO: Verify X25519 key agreement, AES-GCM burn timers, and DELETE /v1/api/rooms/:token claims against packages/crypto, packages/protocol, and apps/api */}
+      <div className="relative grid grid-cols-1 divide-y-[0.5px] divide-zinc-300/50 border-b-[0.5px] border-zinc-300/50 bg-white md:grid-cols-[0.96fr_1.04fr] md:divide-x-[0.5px] md:divide-y-0">
+        <div className="flex flex-col justify-between gap-5 p-6 md:p-8">
+          <div className="space-y-5">
+            <div>
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-[9.5px] font-semibold tracking-tight text-zinc-400 uppercase">
+                  Private Chat Link
+                </span>
+                <span className="font-mono text-[9.5px] font-medium text-zinc-400 uppercase">
+                  Private 1:1
+                </span>
+              </div>
+
+              <div className="mt-2 flex items-center justify-between gap-2 rounded-md border border-zinc-200 bg-zinc-50/70 px-3 py-2">
+                <div className="flex min-w-0 items-center gap-2">
+                  <span
+                    className={`size-1.5 shrink-0 rounded-full ${
+                      purged ? "bg-red-600" : "bg-blue-600"
+                    }`}
+                  />
+                  <span className="truncate text-[13px] font-medium tracking-tight text-zinc-900">
+                    trytoku.xyz/dm/{TOKEN}
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  data-sound="copy"
+                  onClick={handleCopyToken}
+                  className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded border border-zinc-200 bg-white px-2 py-1 text-[11px] font-medium text-zinc-700 transition-colors duration-150 hover:border-zinc-300 hover:text-zinc-950 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+                >
+                  <CopyIcon copied={copied} size={13} strokeWidth={2} />
+                  <span>{copied ? "Copied" : "Copy"}</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-[auto_1fr] items-stretch divide-x divide-zinc-200/80 overflow-hidden rounded-md border border-zinc-200 bg-white">
+              <DualKeyBridgeFigure purged={purged} />
+
+              <div className="flex min-w-0 flex-col justify-between gap-2 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-[9px] font-semibold text-zinc-400 uppercase">
+                    Safety Code
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-[10.5px] font-medium text-emerald-600">
+                    <HugeiconsIcon
+                      icon={Shield01Icon}
+                      size={11}
+                      strokeWidth={2}
+                    />
+                    {purged ? "Cleared" : "Verified"}
+                  </span>
+                </div>
+
+                <div className="font-mono text-[11px] font-semibold tracking-wider text-zinc-900 tabular-nums">
+                  {purged ? (
+                    <span className="text-zinc-400">-- -- · -- -- · -- --</span>
+                  ) : (
+                    <EncryptedText
+                      text="7F 4A · 9C 12 · E0 B8"
+                      revealDelayMs={38}
+                      encryptedClassName="text-blue-600/75"
+                      revealedClassName="text-zinc-900"
+                    />
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2 border-t border-dashed border-zinc-200 pt-1.5 text-[11px] font-medium text-zinc-500">
+                  <span className="inline-flex items-center gap-1">
+                    <MiniIdenticon pattern="a" className="size-3.5" />
+                    Vutu
+                  </span>
+                  <span aria-hidden="true" className="text-zinc-300">
+                    /
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <MiniIdenticon pattern="b" className="size-3.5" />
+                    Deep
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <span className="font-mono text-[9.5px] font-semibold tracking-tight text-zinc-400 uppercase">
+                Send a Disappearing Message (15s)
+              </span>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {QUICK_SENDS.map(preset => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    data-sound="open"
+                    onClick={() => appendTimedDrop(preset.text, preset.sender)}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-red-200/80 bg-red-50/35 px-2.5 py-1 text-[11.5px] font-medium tracking-tight text-zinc-700 transition-colors duration-150 hover:border-red-300 hover:bg-red-50/70 hover:text-zinc-950 active:scale-[0.98]"
+                  >
+                    <HugeiconsIcon
+                      icon={SendToMobileIcon}
+                      size={11}
+                      strokeWidth={2}
+                      className="text-red-600"
+                    />
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-dashed border-zinc-200 pt-4">
+            <button
+              type="button"
+              data-sound="select"
+              aria-pressed={blackout}
+              disabled={purged}
+              onClick={() => setBlackout(current => !current)}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-[11.5px] font-medium text-zinc-700 transition-colors duration-150 hover:border-zinc-300 hover:text-zinc-950 disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              <LockIcon
+                unlocked={!blackout}
+                size={13}
+                strokeWidth={2}
+                className={blackout ? "text-amber-600" : "text-zinc-500"}
+              />
+              <span>{blackout ? "Show screen" : "Hide screen"}</span>
+            </button>
+
+            {purged ? (
+              <Button
+                variant="outline"
+                size="lg"
+                data-sound="open"
+                onClick={handleRestoreDemo}
+                className="h-9 gap-1.5 px-3.5"
+              >
+                <HugeiconsIcon icon={RefreshIcon} size={13} strokeWidth={2} />
+                <span className="tracking-tight">Restore demo</span>
+              </Button>
+            ) : (
+              <Button
+                variant="destructive"
+                size="lg"
+                data-sound="destructive"
+                onClick={handlePurgeBoth}
+                className="h-9 gap-1.5 px-3.5"
+              >
+                <HugeiconsIcon icon={Delete02Icon} size={13} strokeWidth={2} />
+                <span className="tracking-tight">Clear both screens</span>
+              </Button>
+            )}
+          </div>
+        </div>
+
+        <div className="flex flex-col justify-center bg-zinc-50/25 p-6 md:p-8">
+          <SchematicWell className="p-4">
+            <div className="flex items-center justify-between gap-2 border-b border-dashed border-zinc-300/80 pb-2.5">
+              <span className="font-mono text-[9.5px] font-semibold text-zinc-500 uppercase">
+                PRIVATE 1:1 CHAT
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded border border-zinc-200 bg-white px-2 py-0.5 text-[10.5px] font-medium text-zinc-600">
+                <span
+                  className={`size-1.5 rounded-full ${
+                    purged
+                      ? "bg-red-600"
+                      : blackout
+                        ? "bg-amber-500"
+                        : "bg-emerald-500"
+                  }`}
+                />
+                {purged
+                  ? "Session wiped"
+                  : blackout
+                    ? "Screen shielded"
+                    : "2 peers active"}
+              </span>
+            </div>
+
+            <div className="relative mt-3.5 overflow-hidden rounded-md border border-zinc-200 bg-white p-4 shadow-[0_6px_22px_rgb(0_0_0/0.04)]">
+              <div
+                ref={beamContainerRef}
+                className="relative flex items-center justify-between border-b border-zinc-100 pb-3"
+              >
+                <span
+                  ref={vutuRef}
+                  className="relative z-10 inline-flex items-center gap-1.5 rounded border border-zinc-200 bg-white px-2 py-1 text-[11px] font-medium text-zinc-900"
+                >
+                  <MiniIdenticon pattern="a" className="size-3.5" />
+                  Vutu
+                </span>
+
+                <span
+                  ref={relayRef}
+                  className="relative z-10 rounded border border-zinc-200 bg-zinc-50 px-2 py-0.5 font-mono text-[8.5px] font-semibold text-zinc-600 uppercase"
+                >
+                  {purged ? "CLOSED" : "PRIVATE"}
+                </span>
+
+                <span
+                  ref={deepRef}
+                  className="relative z-10 inline-flex items-center gap-1.5 rounded border border-zinc-200 bg-white px-2 py-1 text-[11px] font-medium text-zinc-900"
+                >
+                  Deep
+                  <MiniIdenticon pattern="b" className="size-3.5" />
+                </span>
+
+                {!purged ? (
+                  <>
+                    <AnimatedBeam
+                      containerRef={beamContainerRef}
+                      fromRef={vutuRef}
+                      toRef={relayRef}
+                      duration={2.4}
+                      pathColor="#d4d4d8"
+                      pathOpacity={0.75}
+                      pathWidth={1.5}
+                      gradientStartColor="#2563eb"
+                      gradientStopColor="#10b981"
+                    />
+                    <AnimatedBeam
+                      containerRef={beamContainerRef}
+                      fromRef={deepRef}
+                      toRef={relayRef}
+                      reverse
+                      duration={2.4}
+                      delay={0.6}
+                      pathColor="#d4d4d8"
+                      pathOpacity={0.75}
+                      pathWidth={1.5}
+                      gradientStartColor="#10b981"
+                      gradientStopColor="#2563eb"
+                    />
+                  </>
+                ) : null}
+              </div>
+
+              <div className="relative mt-3 space-y-2">
+                {purged ? (
+                  <div className="flex min-h-[168px] flex-col items-center justify-center rounded-md border border-dashed border-zinc-200 bg-zinc-50/50 p-4 text-center">
+                    <span className="font-mono text-[9.5px] font-semibold text-red-600 uppercase">
+                      BOTH SCREENS CLEARED
+                    </span>
+                    <p className="mt-1.5 text-[12.5px] font-medium text-zinc-500">
+                      All messages wiped from both devices.
+                    </p>
+                    <button
+                      type="button"
+                      data-sound="open"
+                      onClick={handleRestoreDemo}
+                      className="mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-800 hover:border-zinc-300 hover:text-zinc-950"
+                    >
+                      <HugeiconsIcon
+                        icon={RefreshIcon}
+                        size={11}
+                        strokeWidth={2}
+                      />
+                      Restore demo
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    {messages.map(msg => {
+                      if (msg.whisper) {
+                        return (
+                          <div
+                            key={msg.id}
+                            className={`relative overflow-hidden rounded-md border border-dashed border-zinc-300 bg-zinc-50/60 p-2.5 transition-opacity duration-300 ${
+                              msg.dissolving ? "opacity-0" : "opacity-100"
+                            }`}
+                          >
+                            {msg.dissolving ? (
+                              <DmDitherDissolveOverlay />
+                            ) : null}
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="inline-flex items-center gap-1.5 text-[10.5px] font-semibold text-zinc-700">
+                                <MiniIdenticon pattern="a" className="size-3" />
+                                {msg.sender}
+                                <span className="font-mono text-[8.5px] font-medium text-amber-600 uppercase">
+                                  HIDDEN NOTE
+                                </span>
+                              </span>
+                              <button
+                                type="button"
+                                aria-pressed={revealed}
+                                onClick={() => setRevealed(r => !r)}
+                                className="inline-flex cursor-pointer items-center gap-1 rounded border border-zinc-200 bg-white px-2 py-0.5 text-[10.5px] font-medium text-zinc-700 hover:border-zinc-300 hover:text-zinc-950"
+                              >
+                                <EyeIcon
+                                  closed={!revealed}
+                                  size={12}
+                                  strokeWidth={2}
+                                />
+                                <span>{revealed ? "Hide" : "Reveal"}</span>
+                              </button>
+                            </div>
+
+                            <div className="mt-2 min-h-[22px]">
+                              {revealed ? (
+                                <p className="cm-reveal-in text-[12.5px] font-medium tracking-tight text-zinc-950">
+                                  <CipherRevealText
+                                    text={msg.text}
+                                    durationMs={460}
+                                  />
+                                </p>
+                              ) : (
+                                <button
+                                  type="button"
+                                  aria-pressed={revealed}
+                                  onClick={() => setRevealed(true)}
+                                  className="flex w-full cursor-pointer items-center gap-1.5 rounded bg-zinc-200/70 px-2 py-1 text-left"
+                                >
+                                  <span className="cm-redacted-bar h-2 w-24 rounded-[2px] bg-zinc-300" />
+                                  <span className="cm-redacted-bar h-2 w-14 rounded-[2px] bg-zinc-300/80" />
+                                  <span className="ml-auto font-mono text-[8.5px] text-zinc-500 uppercase">
+                                    TAP TO REVEAL
+                                  </span>
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      }
+
+                      const total = msg.ttlTotal ?? 15;
+                      const left = msg.secondsLeft ?? 0;
+                      const dashOffset =
+                        RING_CIRCUMFERENCE * (1 - Math.max(0, left) / total);
+
+                      return (
+                        <div
+                          key={msg.id}
+                          className={`relative overflow-hidden rounded-md border p-2.5 shadow-[0_1px_2px_rgb(220_38_38/0.04)] transition-all duration-300 ${
+                            left <= 5
+                              ? "border-red-300 bg-red-50/60"
+                              : "border-red-200/90 bg-red-50/30"
+                          } ${msg.dissolving ? "opacity-0" : "opacity-100"}`}
+                        >
+                          {msg.dissolving ? <DmDitherDissolveOverlay /> : null}
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1.5 text-[10.5px] font-semibold text-zinc-800">
+                              <MiniIdenticon
+                                pattern={msg.sender === "Vutu" ? "a" : "b"}
+                                className="size-3"
+                              />
+                              {msg.sender}
+                              <span className="font-mono text-[8.5px] font-semibold text-red-600 uppercase">
+                                AUTO-BURN
+                              </span>
+                            </span>
+
+                            <div className="flex items-center gap-2">
+                              <span className="inline-flex items-center gap-1 font-mono text-[9px] font-semibold text-red-600 tabular-nums">
+                                <svg
+                                  viewBox="0 0 14 14"
+                                  className="size-3.5 shrink-0"
+                                  aria-hidden="true"
+                                >
+                                  <circle
+                                    cx="7"
+                                    cy="7"
+                                    r="5"
+                                    fill="none"
+                                    stroke="#fee2e2"
+                                    strokeWidth="1.5"
+                                  />
+                                  <circle
+                                    cx="7"
+                                    cy="7"
+                                    r="5"
+                                    fill="none"
+                                    stroke="#dc2626"
+                                    strokeWidth="1.5"
+                                    strokeDasharray={RING_CIRCUMFERENCE}
+                                    strokeDashoffset={dashOffset}
+                                    strokeLinecap="round"
+                                    transform="rotate(-90 7 7)"
+                                    className="transition-[stroke-dashoffset] duration-700 ease-linear"
+                                  />
+                                </svg>
+                                {String(left).padStart(2, "0")}s
+                              </span>
+
+                              <button
+                                type="button"
+                                data-sound="chirp"
+                                onClick={() => handleBurnSingle(msg.id)}
+                                className="cursor-pointer rounded border border-red-200 bg-white px-1.5 py-0.5 text-[9.5px] font-semibold text-red-600 transition-colors hover:border-red-300 hover:bg-red-50"
+                              >
+                                Burn
+                              </button>
+                            </div>
+                          </div>
+
+                          <p className="mt-1.5 text-[12.5px] font-medium tracking-tight text-zinc-900">
+                            {msg.text}
+                          </p>
+                        </div>
+                      );
+                    })}
+
+                    <form
+                      onSubmit={handleDraftSubmit}
+                      className="flex items-center gap-2 border-t border-zinc-100 pt-2.5"
+                    >
+                      <input
+                        type="text"
+                        maxLength={90}
+                        value={draft}
+                        onChange={event => setDraft(event.target.value)}
+                        placeholder={
+                          lastBurnedNote
+                            ? "Burned · Write another..."
+                            : "Write a 15s message..."
+                        }
+                        aria-label="Send a timed DM message"
+                        className="min-w-0 flex-1 rounded border border-zinc-200 bg-zinc-50/60 px-2.5 py-1.5 text-[12px] font-medium text-zinc-900 outline-none placeholder:text-zinc-400 focus:border-blue-600 focus:bg-white"
+                      />
+                      <button
+                        type="submit"
+                        data-sound="open"
+                        disabled={!draft.trim()}
+                        className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded border border-zinc-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-zinc-800 transition-colors hover:border-zinc-300 hover:text-zinc-950 disabled:cursor-not-allowed disabled:opacity-45"
+                      >
+                        <HugeiconsIcon
+                          icon={SendToMobileIcon}
+                          size={11}
+                          strokeWidth={2}
+                          className="text-blue-600"
+                        />
+                        Send
+                      </button>
+                    </form>
+                  </>
+                )}
+              </div>
+              {blackout && !purged ? (
+                <div className="absolute inset-0 z-30 flex flex-col items-center justify-center rounded-md bg-white/92 p-6 text-center backdrop-blur-md">
+                  <div className="inline-flex size-9 items-center justify-center rounded-md border border-amber-200 bg-amber-50/70 text-amber-600">
+                    <LockIcon unlocked={false} size={17} strokeWidth={2} />
+                  </div>
+                  <p className="mt-3 font-mono text-[9.5px] font-semibold text-zinc-700 uppercase">
+                    SCREEN HIDDEN
+                  </p>
+                  <p className="mt-1.5 max-w-[26ch] text-[12.5px] leading-relaxed font-medium text-zinc-500">
+                    Messages blur automatically when you switch tabs.
+                  </p>
+                  <button
+                    type="button"
+                    data-sound="select"
+                    onClick={() => setBlackout(false)}
+                    className="mt-4 cursor-pointer rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-[11.5px] font-medium text-zinc-800 transition-colors hover:border-zinc-300 hover:text-zinc-950"
+                  >
+                    Show screen
+                  </button>
+                </div>
+              ) : null}
+            </div>
+          </SchematicWell>
+        </div>
+
+        <GridCrosses />
+      </div>
+    </section>
+  );
+}
