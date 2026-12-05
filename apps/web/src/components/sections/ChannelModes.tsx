@@ -1,4 +1,7 @@
-import { CornerFrame } from "@/components/ui/corner-frame";
+import {
+  CornerFrame,
+  type CornerFrameAnimation,
+} from "@/components/ui/corner-frame";
 import {
   ArrowRight02Icon,
   ChatLock01Icon,
@@ -58,17 +61,20 @@ function RoutePill({
   badge,
   frame = "dashed",
   accent,
+  animate = false,
 }: {
   prefix: string;
   badge: string;
   frame?: "solid" | "dashed";
   accent?: boolean;
+  animate?: CornerFrameAnimation;
 }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <CornerFrame
         size="xs"
         variant={frame}
+        animate={animate}
         className="inline-flex items-center gap-1.5 text-[11px] font-medium tracking-tight text-zinc-900"
       >
         {accent ? <span className="size-1.5 rounded-full bg-blue-600" /> : null}
@@ -112,7 +118,7 @@ export default function ChannelModes() {
               className="mt-2.5 text-[24px] leading-[1.14] font-semibold tracking-tighter text-zinc-950 md:text-[28px]"
             >
               Three ways to talk in{" "}
-              <CornerFrame size="sm" variant="dashed">
+              <CornerFrame size="sm" variant="dashed" animate="snap">
                 private.
               </CornerFrame>
             </h2>
@@ -135,6 +141,7 @@ export default function ChannelModes() {
               badge="Public Link"
               frame="solid"
               accent
+              animate="snap"
             />
 
             <div className="mt-4 flex items-center gap-2.5">

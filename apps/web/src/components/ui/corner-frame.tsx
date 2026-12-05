@@ -1,8 +1,17 @@
 import { cn } from "@/lib/utils";
-import type { ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 
 type CornerFrameSize = "xs" | "sm" | "md";
 type CornerFrameVariant = "solid" | "dashed";
+export type CornerFrameAnimation = boolean | "draw" | "snap";
+
+const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
 const CORNER_OFFSETS: Record<CornerFrameSize, readonly string[]> = {
   xs: [
@@ -25,6 +34,13 @@ const CORNER_OFFSETS: Record<CornerFrameSize, readonly string[]> = {
   ],
 };
 
+const SNAP_VECTORS: readonly { x: string; y: string }[] = [
+  { x: "-6px", y: "-6px" },
+  { x: "6px", y: "-6px" },
+  { x: "6px", y: "6px" },
+  { x: "-6px", y: "6px" },
+];
+
 const FRAME_SIZE_CLASSES: Record<CornerFrameSize, string> = {
   xs: "px-1.5 py-[3px]",
   sm: "px-[0.15em] pt-[0.06em] pb-[0.22em]",
@@ -42,22 +58,40 @@ const VARIANT_CLASSES: Record<CornerFrameVariant, string> = {
   dashed: "border border-dashed border-[#3074fe]/50 bg-[#3074fe]/[0.05]",
 };
 
-function CornerHandles({ size }: { size: CornerFrameSize }) {
+function CornerHandles({
+  size,
+  snap,
+}: {
+  size: CornerFrameSize;
+  snap?: boolean;
+}) {
   const handleSize = HANDLE_SIZE_CLASSES[size];
 
   return (
     <>
-      {CORNER_OFFSETS[size].map(offset => (
-        <span
-          key={offset}
-          aria-hidden="true"
-          className={cn(
-            "pointer-events-none absolute z-10 bg-[color-mix(in_oklab,#3074fe_25%,white)] shadow-[0_0_3px_rgb(48_116_254/0.3)] ring-1 ring-[#3074fe]",
-            handleSize,
-            offset
-          )}
-        />
-      ))}
+      {CORNER_OFFSETS[size].map((offset, index) => {
+        const vector = SNAP_VECTORS[index];
+        return (
+          <span
+            key={offset}
+            aria-hidden="true"
+            style={
+              snap && vector
+                ? ({
+                    "--snap-x": vector.x,
+                    "--snap-y": vector.y,
+                  } as CSSProperties)
+                : undefined
+            }
+            className={cn(
+              "pointer-events-none absolute z-10 bg-[color-mix(in_oklab,#3074fe_25%,white)] shadow-[0_0_3px_rgb(48_116_254/0.3)] ring-1 ring-[#3074fe]",
+              handleSize,
+              offset,
+              snap && "cf-snap-handle"
+            )}
+          />
+        );
+      })}
     </>
   );
 }
@@ -73,21 +107,51 @@ export function CornerFrame({
   children: ReactNode;
   size?: CornerFrameSize;
   variant?: CornerFrameVariant;
-  animate?: boolean;
+  animate?: CornerFrameAnimation;
   className?: string;
 }) {
+  const mode = animate === true ? "draw" : animate === false ? "none" : animate;
+  const rootRef = useRef<HTMLSpanElement>(null);
+  const [snapped, setSnapped] = useState(
+    () =>
+      mode === "snap" &&
+      typeof window !== "undefined" &&
+      window.matchMedia(REDUCED_MOTION_QUERY).matches
+  );
+
+  useEffect(() => {
+    if (mode !== "snap" || snapped) return;
+
+    const el = rootRef.current;
+    if (!el) return;
+
+    const observer = new IntersectionObserver(
+      entries => {
+        if (entries.some(entry => entry.isIntersecting)) {
+          setSnapped(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.35, rootMargin: "0px 0px -8% 0px" }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [mode, snapped]);
+
   return (
     <span
+      ref={rootRef}
       className={cn(
         "relative inline-block leading-none",
-        animate ? "border border-transparent" : VARIANT_CLASSES[variant],
+        mode === "none"
+          ? VARIANT_CLASSES[variant]
+          : "border border-transparent",
         FRAME_SIZE_CLASSES[size],
         className
       )}
     >
-      <span className={animate ? "relative z-0" : undefined}>{children}</span>
-
-      {animate ? (
+      {mode === "draw" ? (
         <span
           aria-hidden="true"
           className="pointer-events-none absolute -inset-px z-10"
@@ -117,9 +181,31 @@ export function CornerFrame({
             </svg>
           </span>
         </span>
-      ) : (
-        <CornerHandles size={size} />
-      )}
+      ) : null}
+
+      {mode === "snap" ? (
+        <span
+          aria-hidden="true"
+          className={cn(
+            "pointer-events-none absolute -inset-px z-10",
+            !snapped && "opacity-0"
+          )}
+        >
+          <span
+            className={cn(
+              "pointer-events-none absolute inset-0",
+              VARIANT_CLASSES[variant],
+              snapped && "cf-snap-rect"
+            )}
+          >
+            <CornerHandles size={size} snap={snapped} />
+          </span>
+        </span>
+      ) : null}
+
+      {children}
+
+      {mode === "none" ? <CornerHandles size={size} /> : null}
     </span>
   );
 }

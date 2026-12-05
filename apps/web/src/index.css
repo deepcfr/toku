@@ -467,87 +467,71 @@
     animation: iso-wire-glide 4.2s infinite;
   }
 
-  /* Section 2 channel schematics: chronological 5.2s calm loops. */
-  @keyframes cm-pow-dot {
-    0%,
-    100% {
-      opacity: 0.45;
-      transform: scale(0.92);
-    }
-    14%,
-    32% {
-      opacity: 1;
-      transform: scale(1.08);
-    }
-    60% {
-      opacity: 0.65;
+  /* Section 2 channel schematics: chronological calm loops. */
+  @keyframes cm-pow-ping {
+    0% {
+      opacity: 0.75;
       transform: scale(1);
     }
-  }
-
-  @keyframes cm-inbound-bar {
-    0%,
-    8%,
+    70%,
     100% {
-      opacity: 0.55;
-      transform: scaleX(0.97);
-    }
-    20%,
-    36% {
-      opacity: 1;
-      transform: scaleX(1);
-    }
-    52% {
-      opacity: 0.65;
-      transform: scaleX(0.985);
+      opacity: 0;
+      transform: scale(2.4);
     }
   }
 
-  @keyframes cm-arrow-pulse {
-    0%,
-    24% {
+  @keyframes cm-inbound-scan {
+    0% {
+      transform: scaleX(0);
+      opacity: 0.35;
+    }
+    55% {
+      transform: scaleX(1);
+      opacity: 0.95;
+    }
+    100% {
+      transform: scaleX(1);
+      opacity: 0.55;
+    }
+  }
+
+  @keyframes cm-arrow-sweep {
+    0% {
       opacity: 0;
       stroke-dashoffset: 10;
     }
-    34% {
-      opacity: 0.95;
+    20% {
+      opacity: 1;
     }
-    54% {
-      opacity: 0.95;
-      stroke-dashoffset: -16;
+    85% {
+      opacity: 1;
+      stroke-dashoffset: -20;
     }
-    62%,
     100% {
       opacity: 0;
-      stroke-dashoffset: -16;
+      stroke-dashoffset: -22;
     }
   }
 
-  @keyframes cm-card-settle {
+  @keyframes cm-redacted-bar {
     0%,
-    44%,
     100% {
-      transform: translateY(0);
-      border-color: rgb(228 228 231);
+      opacity: 0.55;
     }
-    58%,
-    78% {
-      transform: translateY(-1.5px);
-      border-color: rgb(161 161 170 / 0.75);
+    50% {
+      opacity: 0.95;
     }
   }
 
   @keyframes cm-share-dot {
     0%,
-    48%,
     100% {
-      opacity: 0.4;
-      transform: scale(0.9);
+      opacity: 0.5;
+      transform: scale(0.92);
     }
-    62%,
-    80% {
+    50% {
       opacity: 1;
-      transform: scale(1.15);
+      transform: scale(1.22);
     }
   }
 
@@ -704,25 +688,25 @@
     }
   }
 
-  .cm-pow-dot {
-    animation: cm-pow-dot 5.2s cubic-bezier(0.37, 0, 0.22, 1) infinite;
+  .cm-pow-ping {
+    animation: cm-pow-ping 850ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
 
-  .cm-inbound-bar {
+  .cm-inbound-scan {
     transform-origin: left center;
-    animation: cm-inbound-bar 5.2s cubic-bezier(0.37, 0, 0.22, 1) infinite;
+    animation: cm-inbound-scan 650ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
-  .cm-arrow-pulse {
-    animation: cm-arrow-pulse 5.2s cubic-bezier(0.37, 0, 0.22, 1) infinite;
+  .cm-arrow-sweep {
+    animation: cm-arrow-sweep 520ms cubic-bezier(0.37, 0, 0.22, 1) both;
   }
 
-  .cm-card-settle {
-    animation: cm-card-settle 5.2s cubic-bezier(0.37, 0, 0.22, 1) infinite;
+  .cm-redacted-bar {
+    animation: cm-redacted-bar 2.2s ease-in-out infinite;
   }
 
   .cm-share-dot {
-    animation: cm-share-dot 5.2s cubic-bezier(0.37, 0, 0.22, 1) infinite;
+    animation: cm-share-dot 2s cubic-bezier(0.37, 0, 0.22, 1) infinite;
   }
 
   .cm-dm-packet-l {
@@ -813,13 +797,50 @@
     animation: cf-draw-cursor 2s 220ms linear both;
   }
 
+  /* Scroll-triggered CornerFrame lock-in: four corner handles converge inward. */
+  @keyframes cf-snap-rect {
+    0% {
+      opacity: 0;
+      transform: scale(1.1);
+    }
+    38% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  @keyframes cf-snap-handle {
+    0% {
+      opacity: 0;
+      transform: translate(var(--snap-x, 0px), var(--snap-y, 0px)) scale(1.3);
+    }
+    35% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 1;
+      transform: translate(0, 0) scale(1);
+    }
+  }
+
+  .cf-snap-rect {
+    animation: cf-snap-rect 560ms 80ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .cf-snap-handle {
+    animation: cf-snap-handle 560ms 80ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .iso-pin,
     .iso-wire-shuttle,
-    .cm-pow-dot,
-    .cm-inbound-bar,
-    .cm-arrow-pulse,
-    .cm-card-settle,
+    .cm-pow-ping,
+    .cm-inbound-scan,
+    .cm-arrow-sweep,
+    .cm-redacted-bar,
     .cm-share-dot,
     .cm-dm-packet-l,
     .cm-dm-packet-r,
@@ -833,11 +854,19 @@
       animation: none;
     }
 
-    .cf-draw-rect {
+    .cf-draw-rect,
+    .cf-snap-rect {
       animation: none;
       width: 100%;
       height: 100%;
       opacity: 1;
+      transform: none;
+    }
+
+    .cf-snap-handle {
+      animation: none;
+      opacity: 1;
+      transform: none;
     }
 
     .cf-draw-cursor {

@@ -1,3 +1,4 @@
+import { CipherRevealText } from "@/components/ui/cipher-reveal-text";
 import { CornerFrame } from "@/components/ui/corner-frame";
 import {
   Clock01Icon,
@@ -8,7 +9,7 @@ import {
   SquareLock02Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 type IdenticonKind = "a" | "b" | "card";
 
@@ -148,122 +149,313 @@ function SchematicWell({
   );
 }
 
+type InboxStage = "sealing" | "transfer" | "revealed";
+
+const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+const INBOX_SEALING_MS = 850;
+const INBOX_TRANSFER_MS = 550;
+const INBOX_REVEALED_MS = 3600;
+
 /** Dashed-border schematic for the Anonymous Inbox and Shareable Q&A Card flow. */
 export function InboxSchematic() {
+  const wellRef = useRef<HTMLDivElement>(null);
+  const [stage, setStage] = useState<InboxStage>("revealed");
+  const [cycle, setCycle] = useState(0);
+  const [inView, setInView] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      window.matchMedia(REDUCED_MOTION_QUERY).matches
+  );
+
+  useEffect(() => {
+    const el = wellRef.current;
+    if (!el) return;
+
+    const observer = new IntersectionObserver(
+      entries => {
+        setInView(Boolean(entries.at(-1)?.isIntersecting));
+      },
+      { rootMargin: "60px 0px" }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const motionQuery = window.matchMedia(REDUCED_MOTION_QUERY);
+    const onMotionChange = () => setReducedMotion(motionQuery.matches);
+    motionQuery.addEventListener("change", onMotionChange);
+    return () => motionQuery.removeEventListener("change", onMotionChange);
+  }, []);
+
+  useEffect(() => {
+    if (!inView || reducedMotion) {
+      return;
+    }
+
+    let t0 = 0;
+    let t1 = 0;
+    let t2 = 0;
+    let t3 = 0;
+    let cancelled = false;
+
+    const runCycle = () => {
+      if (cancelled) return;
+      setStage("sealing");
+      setCycle(c => c + 1);
+
+      t1 = window.setTimeout(() => {
+        if (cancelled) return;
+        setStage("transfer");
+
+        t2 = window.setTimeout(() => {
+          if (cancelled) return;
+          setStage("revealed");
+
+          t3 = window.setTimeout(() => {
+            runCycle();
+          }, INBOX_REVEALED_MS);
+        }, INBOX_TRANSFER_MS);
+      }, INBOX_SEALING_MS);
+    };
+
+    t0 = window.setTimeout(runCycle, 0);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(t0);
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+      window.clearTimeout(t3);
+    };
+  }, [inView, reducedMotion]);
+
+  const effectiveStage: InboxStage =
+    inView && !reducedMotion ? stage : "revealed";
+  const isSealing = effectiveStage === "sealing";
+  const isTransfer = effectiveStage === "transfer";
+  const isRevealed = effectiveStage === "revealed";
+
   return (
-    <SchematicWell ariaHidden>
-      <div className="flex h-7 items-center justify-between gap-2 border-b border-dashed border-zinc-300/80 pb-2">
-        <span className="inline-flex min-w-0 items-center gap-1.5 rounded border border-zinc-200 bg-white px-2 py-0.5 text-[11px] font-medium tracking-tight text-zinc-700">
-          <HugeiconsIcon
-            icon={Link01Icon}
-            size={11}
-            strokeWidth={2}
-            className="shrink-0 text-zinc-400"
-          />
-          <span className="truncate">trytoku.xyz/ask/snigdha</span>
-        </span>
-        <CornerFrame
-          size="xs"
-          variant="dashed"
-          className="inline-flex shrink-0 items-center gap-1.5 font-mono text-[9px] font-semibold text-blue-700 uppercase"
-        >
-          <span className="cm-pow-dot size-1.5 rounded-full bg-blue-600" />
-          POW · SEALED
-        </CornerFrame>
-      </div>
-
-      <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-[1fr_auto_1fr] sm:items-stretch">
-        <div className="flex flex-col justify-between rounded-md border border-dashed border-zinc-300 bg-white/95 p-2.5">
-          <div>
-            <div className="flex items-center justify-between font-mono text-[9px] text-zinc-400 uppercase">
-              <span>INBOUND</span>
-              <span className="inline-flex items-center gap-1 text-zinc-500">
-                <HugeiconsIcon
-                  icon={SquareLock02Icon}
-                  size={10}
-                  strokeWidth={2}
-                />
-                148 B
-              </span>
-            </div>
-            <div className="mt-2.5 space-y-1.5">
-              <div
-                className="cm-inbound-bar h-1.5 w-full rounded-[2px] bg-zinc-200"
-                style={{ animationDelay: "0ms" }}
+    <div ref={wellRef}>
+      <SchematicWell ariaHidden>
+        <div className="flex h-7 items-center justify-between gap-2 border-b border-dashed border-zinc-300/80 pb-2">
+          <span className="inline-flex min-w-0 items-center gap-1.5 rounded border border-zinc-200 bg-white px-2 py-0.5 text-[11px] font-medium tracking-tight text-zinc-700">
+            <HugeiconsIcon
+              icon={Link01Icon}
+              size={11}
+              strokeWidth={2}
+              className="shrink-0 text-zinc-400"
+            />
+            <span className="truncate">trytoku.xyz/ask/snigdha</span>
+          </span>
+          <CornerFrame
+            size="xs"
+            variant="dashed"
+            className="inline-flex shrink-0 items-center gap-1.5 font-mono text-[9px] font-semibold text-blue-700 uppercase"
+          >
+            <span className="relative flex size-1.5 items-center justify-center">
+              {isSealing ? (
+                <span className="cm-pow-ping absolute inset-0 rounded-full bg-blue-600" />
+              ) : null}
+              <span
+                className={`relative size-1.5 rounded-full transition-colors duration-300 ${
+                  isSealing ? "bg-blue-600" : "bg-blue-600/75"
+                }`}
               />
-              <div
-                className="cm-inbound-bar h-1.5 w-4/5 rounded-[2px] bg-zinc-200/80"
-                style={{ animationDelay: "140ms" }}
-              />
-              <div
-                className="cm-inbound-bar h-1.5 w-2/3 rounded-[2px] bg-zinc-200/60"
-                style={{ animationDelay: "280ms" }}
-              />
-            </div>
-          </div>
-          <div className="mt-3 flex items-center justify-between border-t border-dashed border-zinc-200 pt-1.5 font-mono text-[8.5px] text-zinc-400 uppercase">
-            <span>AES-GCM</span>
-            <span>AUTO-SWEEP</span>
-          </div>
-        </div>
-
-        <svg
-          viewBox="0 0 20 12"
-          className="hidden h-3 w-5 shrink-0 self-center text-zinc-400 sm:block"
-          fill="none"
-        >
-          <path
-            d="M1 6H17"
-            stroke="currentColor"
-            strokeWidth="1"
-            strokeDasharray="2 2"
-          />
-          <path
-            d="M1 6H17"
-            stroke="#2563eb"
-            strokeWidth="1.2"
-            strokeLinecap="round"
-            strokeDasharray="6 22"
-            className="cm-arrow-pulse"
-          />
-          <path
-            d="M14 3L17.5 6L14 9"
-            stroke="currentColor"
-            strokeWidth="1"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-
-        <div className="cm-card-settle flex flex-col justify-between rounded-md border border-zinc-200 bg-white p-2.5 shadow-[0_1px_2px_rgb(0_0_0/0.03)]">
-          <div>
-            <div className="flex items-center justify-between gap-1.5">
-              <span className="inline-flex items-center gap-1 font-mono text-[9px] font-medium text-zinc-700 uppercase">
-                <MiniIdenticon pattern="card" className="size-3" />
-                CARD
-              </span>
-              <CornerFrame
-                size="xs"
-                variant="solid"
-                className="font-mono text-[8.5px] font-semibold text-blue-700 uppercase"
-              >
-                9:16 PNG
-              </CornerFrame>
-            </div>
-            <p className="mt-2 rounded-[3px] border border-zinc-200/70 bg-zinc-50/75 px-2 py-1 text-[10px] leading-snug font-medium text-zinc-700">
-              &ldquo;are you a goru?🐮&rdquo;
-            </p>
-          </div>
-          <div className="mt-2.5 flex items-center justify-between border-t border-zinc-100 pt-1.5 text-[10px] font-medium text-zinc-400">
-            <span className="text-zinc-600">Reply ready</span>
-            <span className="inline-flex items-center gap-1 text-blue-600">
-              <span className="cm-share-dot size-1 rounded-full bg-blue-600" />
-              Share
             </span>
+            POW · SEALED
+          </CornerFrame>
+        </div>
+
+        <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-[1fr_auto_1fr] sm:items-stretch">
+          <div
+            className={`flex flex-col justify-between rounded-md border border-dashed bg-white/95 p-2.5 transition-all duration-300 ${
+              isSealing
+                ? "border-blue-500/55 shadow-[0_2px_10px_rgb(37_99_235/0.07)]"
+                : "border-zinc-300"
+            }`}
+          >
+            <div>
+              <div className="flex items-center justify-between font-mono text-[9px] text-zinc-400 uppercase">
+                <span
+                  className={`transition-colors duration-300 ${
+                    isSealing ? "text-blue-600" : ""
+                  }`}
+                >
+                  INBOUND
+                </span>
+                <span
+                  className={`inline-flex items-center gap-1 transition-colors duration-300 ${
+                    isSealing ? "text-zinc-800" : "text-zinc-500"
+                  }`}
+                >
+                  <HugeiconsIcon
+                    icon={SquareLock02Icon}
+                    size={10}
+                    strokeWidth={2}
+                  />
+                  148 B
+                </span>
+              </div>
+              <div className="mt-2.5 space-y-1.5">
+                {[
+                  { width: "w-full", delay: "0ms" },
+                  { width: "w-4/5", delay: "90ms" },
+                  { width: "w-2/3", delay: "180ms" },
+                ].map((bar, idx) => (
+                  <div
+                    key={idx}
+                    className={`relative h-1.5 overflow-hidden rounded-[2px] bg-zinc-200/80 ${bar.width}`}
+                  >
+                    <span
+                      key={`${cycle}-${idx}`}
+                      style={{ animationDelay: bar.delay }}
+                      className={`absolute inset-0 rounded-[2px] bg-blue-600/75 ${
+                        isSealing
+                          ? "cm-inbound-scan opacity-100"
+                          : "opacity-0 transition-opacity duration-300"
+                      }`}
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="mt-3 flex items-center justify-between border-t border-dashed border-zinc-200 pt-1.5 font-mono text-[8.5px] text-zinc-400 uppercase">
+              <span
+                className={`transition-colors duration-300 ${
+                  isSealing ? "text-blue-600" : ""
+                }`}
+              >
+                AES-GCM
+              </span>
+              <span>AUTO-SWEEP</span>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-center">
+            <svg
+              viewBox="0 0 24 12"
+              className="hidden h-3 w-6 shrink-0 sm:block"
+              fill="none"
+            >
+              <path
+                d="M1 6H20"
+                stroke="#d4d4d8"
+                strokeWidth="1"
+                strokeDasharray="2 2"
+              />
+              {isTransfer ? (
+                <path
+                  key={`pulse-${cycle}`}
+                  d="M1 6H20"
+                  stroke="#2563eb"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                  strokeDasharray="7 24"
+                  className="cm-arrow-sweep"
+                />
+              ) : null}
+              <path
+                d="M16.5 2.5L20.5 6L16.5 9.5"
+                stroke={isTransfer || isRevealed ? "#2563eb" : "#a1a1aa"}
+                strokeWidth="1.15"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="transition-colors duration-200"
+              />
+            </svg>
+            <svg
+              viewBox="0 0 12 18"
+              className="block h-4 w-3 shrink-0 sm:hidden"
+              fill="none"
+            >
+              <path
+                d="M6 1V15"
+                stroke="#d4d4d8"
+                strokeWidth="1"
+                strokeDasharray="2 2"
+              />
+              <path
+                d="M3 12L6 15.5L9 12"
+                stroke={isTransfer || isRevealed ? "#2563eb" : "#a1a1aa"}
+                strokeWidth="1.15"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="transition-colors duration-200"
+              />
+            </svg>
+          </div>
+
+          <div
+            className={`flex flex-col justify-between rounded-md border bg-white p-2.5 transition-all duration-300 ease-out ${
+              isRevealed
+                ? "-translate-y-0.5 border-zinc-300 shadow-[0_4px_12px_rgb(37_99_235/0.07),0_1px_2px_rgb(0_0_0/0.04)]"
+                : "translate-y-0 border-zinc-200 shadow-[0_1px_2px_rgb(0_0_0/0.03)]"
+            }`}
+          >
+            <div>
+              <div className="flex items-center justify-between gap-1.5">
+                <span className="inline-flex items-center gap-1 font-mono text-[9px] font-medium text-zinc-700 uppercase">
+                  <MiniIdenticon pattern="card" className="size-3" />
+                  CARD
+                </span>
+                <CornerFrame
+                  size="xs"
+                  variant="solid"
+                  className="font-mono text-[8.5px] font-semibold text-blue-700 uppercase"
+                >
+                  9:16 PNG
+                </CornerFrame>
+              </div>
+              <div className="mt-2 flex min-h-[26px] items-center rounded-[3px] border border-zinc-200/70 bg-zinc-50/75 px-2 py-1 text-[10px] leading-snug font-medium text-zinc-700">
+                {isRevealed ? (
+                  <p className="truncate">
+                    &ldquo;
+                    <CipherRevealText
+                      key={`q-${cycle}`}
+                      text="are you a goru?🐮"
+                      durationMs={560}
+                    />
+                    &rdquo;
+                  </p>
+                ) : (
+                  <div className="flex w-full items-center gap-1.5">
+                    <span className="cm-redacted-bar h-1.5 w-16 rounded-[2px] bg-zinc-200" />
+                    <span className="cm-redacted-bar h-1.5 w-8 rounded-[2px] bg-zinc-200/70" />
+                  </div>
+                )}
+              </div>
+            </div>
+            <div className="mt-2.5 flex items-center justify-between border-t border-zinc-100 pt-1.5 text-[10px] font-medium text-zinc-400">
+              <span
+                className={`transition-colors duration-300 ${
+                  isRevealed ? "text-zinc-700" : "text-zinc-400"
+                }`}
+              >
+                {isRevealed ? "Reply ready" : "Sealing..."}
+              </span>
+              <span
+                className={`inline-flex items-center gap-1 transition-colors duration-300 ${
+                  isRevealed ? "text-blue-600" : "text-zinc-400"
+                }`}
+              >
+                <span
+                  className={`size-1 rounded-full transition-transform duration-300 ${
+                    isRevealed
+                      ? "cm-share-dot scale-100 bg-blue-600"
+                      : "scale-75 bg-zinc-300"
+                  }`}
+                />
+                Share
+              </span>
+            </div>
           </div>
         </div>
-      </div>
-    </SchematicWell>
+      </SchematicWell>
+    </div>
   );
 }
 
@@ -316,9 +508,12 @@ export function DirectMessageSchematic() {
           {revealed ? (
             <span
               key="open"
-              className="cm-reveal-in truncate text-[11px] font-medium tracking-tight text-zinc-900"
+              className="cm-reveal-in min-w-0 flex-1 truncate text-[11px] font-medium tracking-tight text-zinc-900"
             >
-              jttsb..jao to jalaton korona👊🏻
+              <CipherRevealText
+                text="jttsb..jao to jalaton korona👊🏻"
+                durationMs={560}
+              />
             </span>
           ) : (
             <span
@@ -326,8 +521,11 @@ export function DirectMessageSchematic() {
               className="flex items-center gap-1.5"
               aria-hidden="true"
             >
-              <span className="h-1.5 w-14 rounded-[2px] bg-zinc-200" />
-              <span className="h-1.5 w-8 rounded-[2px] bg-zinc-200/75" />
+              <span className="cm-redacted-bar h-1.5 w-14 rounded-[2px] bg-zinc-200" />
+              <span
+                className="cm-redacted-bar h-1.5 w-8 rounded-[2px] bg-zinc-200/75"
+                style={{ animationDelay: "180ms" }}
+              />
             </span>
           )}
           <span className="inline-flex shrink-0 items-center gap-1 text-[10.5px] font-medium text-zinc-500">
