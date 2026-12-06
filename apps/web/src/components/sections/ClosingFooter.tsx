@@ -82,7 +82,7 @@ function WordmarkBand() {
       <div className="flex flex-col items-center justify-center gap-3 text-center">
         <p className="font-departure text-[clamp(2rem,8.4vw,4.35rem)] leading-none tracking-tight whitespace-nowrap text-zinc-950">
           trytoku
-          <CornerFrame size="sm" variant="dashed" animate="snap">
+          <CornerFrame size="md" variant="dashed" animate="trace">
             <span className="text-blue-600">.xyz</span>
           </CornerFrame>
         </p>
@@ -262,9 +262,21 @@ export default function ClosingFooter() {
         <GridCrosses />
       </div>
 
-      <div className="relative flex flex-wrap items-center justify-between gap-3 border-b-[0.5px] border-zinc-300/50 bg-zinc-50/40 px-6 py-4 md:px-10">
+      <div className="relative flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b-[0.5px] border-zinc-300/50 bg-zinc-50/40 px-6 py-4 md:px-10">
         <span className="text-[11.5px] font-medium text-zinc-500">
-          © 2026 trytoku.xyz · Built with Bun, Hono &amp; WebCrypto
+          © 2026 trytoku.xyz · Made with{" "}
+          <span aria-label="love" role="img">
+            ❤️
+          </span>{" "}
+          by{" "}
+          <a
+            href="https://github.com/deepcfr"
+            target="_blank"
+            rel="noreferrer"
+            className="text-zinc-900 underline decoration-zinc-300 underline-offset-3 transition-colors duration-150 hover:text-blue-600 hover:decoration-blue-600"
+          >
+            deepcfr
+          </a>
         </span>
 
         <span className="inline-flex items-center gap-2 font-departure text-[10px] text-zinc-700 uppercase">

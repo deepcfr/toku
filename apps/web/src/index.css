@@ -874,6 +874,175 @@
     animation: cf-snap-handle 560ms 80ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
+  /* Footer trace sequence: single cursor draws frame smoothly, then draws the 4 corner boxes one by one. */
+  @keyframes cf-trace-rect {
+    0% {
+      width: 0%;
+      height: 0%;
+      opacity: 0;
+      animation-timing-function: ease-out;
+    }
+    4% {
+      width: 0%;
+      height: 0%;
+      opacity: 1;
+      animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    34%,
+    100% {
+      width: 100%;
+      height: 100%;
+      opacity: 1;
+    }
+  }
+
+  @keyframes cf-trace-cursor {
+    0% {
+      left: 0%;
+      top: 0%;
+      opacity: 0;
+      transform: translate(-4px, -4px) scale(0.88);
+      animation-timing-function: ease-out;
+    }
+    4% {
+      left: 0%;
+      top: 0%;
+      opacity: 1;
+      transform: translate(-1.5px, -1.2px) scale(1);
+      animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    34% {
+      left: 100%;
+      top: 100%;
+      opacity: 1;
+      transform: translate(-1.5px, -1.2px) scale(1);
+      animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    43% {
+      left: 0%;
+      top: 0%;
+      opacity: 1;
+      transform: translate(-1.5px, -1.2px) scale(1);
+      animation-timing-function: ease-in-out;
+    }
+    47% {
+      left: 0%;
+      top: 0%;
+      opacity: 1;
+      transform: translate(-1.5px, -1.2px) scale(0.82);
+      animation-timing-function: ease-out;
+    }
+    51% {
+      left: 0%;
+      top: 0%;
+      opacity: 1;
+      transform: translate(-1.5px, -1.2px) scale(1);
+      animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    57% {
+      left: 100%;
+      top: 0%;
+      opacity: 1;
+      transform: translate(-1.5px, -1.2px) scale(1);
+      animation-timing-function: ease-in-out;
+    }
+    61% {
+      left: 100%;
+      top: 0%;
+      opacity: 1;
+      transform: translate(-1.5px, -1.2px) scale(0.82);
+      animation-timing-function: ease-out;
+    }
+    65% {
+      left: 100%;
+      top: 0%;
+      opacity: 1;
+      transform: translate(-1.5px, -1.2px) scale(1);
+      animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    71% {
+      left: 100%;
+      top: 100%;
+      opacity: 1;
+      transform: translate(-1.5px, -1.2px) scale(1);
+      animation-timing-function: ease-in-out;
+    }
+    75% {
+      left: 100%;
+      top: 100%;
+      opacity: 1;
+      transform: translate(-1.5px, -1.2px) scale(0.82);
+      animation-timing-function: ease-out;
+    }
+    79% {
+      left: 100%;
+      top: 100%;
+      opacity: 1;
+      transform: translate(-1.5px, -1.2px) scale(1);
+      animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    85% {
+      left: 0%;
+      top: 100%;
+      opacity: 1;
+      transform: translate(-1.5px, -1.2px) scale(1);
+      animation-timing-function: ease-in-out;
+    }
+    89% {
+      left: 0%;
+      top: 100%;
+      opacity: 1;
+      transform: translate(-1.5px, -1.2px) scale(0.82);
+      animation-timing-function: ease-out;
+    }
+    93% {
+      left: 0%;
+      top: 100%;
+      opacity: 1;
+      transform: translate(-1.5px, -1.2px) scale(1);
+      animation-timing-function: ease-out;
+    }
+    100% {
+      left: 0%;
+      top: 100%;
+      opacity: 0;
+      transform: translate(-7px, 5px) scale(0.88);
+    }
+  }
+
+  @keyframes cf-trace-box {
+    0% {
+      opacity: 0;
+      transform: scale(0.05);
+    }
+    35% {
+      opacity: 1;
+      transform: scale(0.2);
+      animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    78% {
+      opacity: 1;
+      transform: scale(1.16);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  .cf-trace-rect {
+    animation: cf-trace-rect 2400ms 100ms both;
+  }
+
+  .cf-trace-cursor {
+    transform-origin: 1.5px 1.2px;
+    animation: cf-trace-cursor 2400ms 100ms both;
+  }
+
+  .cf-trace-box {
+    animation: cf-trace-box 260ms var(--trace-box-delay, 1130ms) both;
+  }
+
   /* Section 3 PoW spam-shield micro SVG pipeline. */
   @keyframes pow-cell {
     0%,
@@ -971,7 +1140,8 @@
     }
 
     .cf-draw-rect,
-    .cf-snap-rect {
+    .cf-snap-rect,
+    .cf-trace-rect {
       animation: none;
       width: 100%;
       height: 100%;
@@ -979,13 +1149,15 @@
       transform: none;
     }
 
-    .cf-snap-handle {
+    .cf-snap-handle,
+    .cf-trace-box {
       animation: none;
       opacity: 1;
       transform: none;
     }
 
-    .cf-draw-cursor {
+    .cf-draw-cursor,
+    .cf-trace-cursor {
       display: none;
     }
   }
