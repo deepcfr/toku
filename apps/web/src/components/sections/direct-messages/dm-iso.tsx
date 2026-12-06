@@ -56,7 +56,7 @@ const BRIDGE_ART = {
 /** Compact isometric dual-key relay figure with soft edge fade inside its grid cell. */
 export function DualKeyBridgeFigure({ purged }: { purged: boolean }) {
   return (
-    <div className="iso relative flex h-full min-h-[88px] w-[132px] shrink-0 items-center justify-center overflow-hidden bg-zinc-50/50 bg-[radial-gradient(rgb(161_161_170/0.22)_0.65px,transparent_0.65px)] bg-size-[10px_10px] p-2">
+    <div className="iso relative flex h-full min-h-[84px] w-[108px] shrink-0 items-center justify-center overflow-hidden bg-zinc-50/50 bg-[radial-gradient(rgb(161_161_170/0.22)_0.65px,transparent_0.65px)] bg-size-[10px_10px] p-1.5 sm:w-[116px]">
       <div className="w-full [mask-image:radial-gradient(ellipse_at_center,black_62%,transparent_100%)]">
         <svg
           viewBox={`0 0 ${ISO_WIDTH} ${ISO_HEIGHT}`}

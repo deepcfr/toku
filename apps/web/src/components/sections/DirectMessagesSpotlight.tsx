@@ -397,7 +397,7 @@ export default function DirectMessagesSpotlight() {
                       type="button"
                       data-sound="select"
                       onClick={() => handleModeChange(tab.id)}
-                      className={`cursor-pointer rounded-[5px] px-2 py-1.5 text-[11.5px] font-medium tracking-tight transition-colors duration-150 ${
+                      className={`cursor-pointer rounded-[5px] px-2 py-1.5 text-[11.5px] font-medium tracking-tight whitespace-nowrap transition-colors duration-150 ${
                         active
                           ? "bg-white text-zinc-950 shadow-[0_1px_2px_rgb(0_0_0/0.06)]"
                           : "text-zinc-500 hover:text-zinc-900"
@@ -408,146 +408,165 @@ export default function DirectMessagesSpotlight() {
                   );
                 })}
               </div>
-            </div>
 
-            {connectMode === "direct" ? (
-              <div>
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-[9.5px] font-semibold tracking-tight text-zinc-400 uppercase">
-                    Private Chat Link
-                  </span>
-                  <span className="font-mono text-[9.5px] font-medium text-zinc-400 uppercase">
-                    Long-Lived 1:1
-                  </span>
-                </div>
+              <div className="mt-2.5 h-[138px]">
+                {connectMode === "direct" ? (
+                  <div className="flex h-full flex-col justify-between rounded-md border border-zinc-200 bg-white p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-[9.5px] font-semibold tracking-tight text-zinc-400 uppercase">
+                        Private Chat Link
+                      </span>
+                      <span className="font-mono text-[9px] font-medium text-blue-600 uppercase">
+                        Long-Lived 1:1
+                      </span>
+                    </div>
 
-                <div className="mt-2 flex items-center justify-between gap-2 rounded-md border border-zinc-200 bg-zinc-50/70 px-3 py-2">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <span
-                      className={`size-1.5 shrink-0 rounded-full ${
-                        purged ? "bg-red-600" : "bg-blue-600"
-                      }`}
-                    />
-                    <span className="truncate text-[13px] font-medium tracking-tight text-zinc-900">
-                      trytoku.xyz/dm/{activePeer.token}
-                    </span>
-                  </div>
-
-                  <button
-                    type="button"
-                    data-sound="copy"
-                    onClick={handleCopyToken}
-                    className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded border border-zinc-200 bg-white px-2 py-1 text-[11px] font-medium text-zinc-700 transition-colors duration-150 hover:border-zinc-300 hover:text-zinc-950 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
-                  >
-                    <CopyIcon copied={copied} size={13} strokeWidth={2} />
-                    <span>{copied ? "Copied" : "Copy"}</span>
-                  </button>
-                </div>
-              </div>
-            ) : null}
-
-            {connectMode === "random" ? (
-              <div className="rounded-md border border-dashed border-zinc-300 bg-zinc-50/60 p-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[9.5px] font-semibold text-zinc-500 uppercase">
-                    Anonymous 1:1 Match
-                  </span>
-                  <span className="inline-flex items-center gap-1 text-[10.5px] font-medium text-blue-600">
-                    <span className="size-1.5 rounded-full bg-blue-600" />
-                    Identity hidden
-                  </span>
-                </div>
-                <p className="mt-1.5 text-[12px] leading-relaxed font-medium text-zinc-500">
-                  Pairs two strangers with one-time keys so both can talk
-                  privately without knowing who the other person is.
-                </p>
-                <div className="mt-2.5 flex items-center justify-between gap-2">
-                  <span className="text-[11.5px] font-medium text-zinc-700">
-                    Matched:{" "}
-                    <span className="font-semibold text-zinc-950">
-                      {activePeer.name}
-                    </span>{" "}
-                    · {activePeer.topic}
-                  </span>
-                  <button
-                    type="button"
-                    data-sound="open"
-                    disabled={matching}
-                    onClick={handleRandomPair}
-                    className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded border border-blue-200 bg-blue-600 px-2.5 py-1 text-[11px] font-medium text-white transition-colors duration-150 hover:bg-blue-700 disabled:opacity-60"
-                  >
-                    <HugeiconsIcon
-                      icon={RefreshIcon}
-                      size={11}
-                      strokeWidth={2}
-                      className={matching ? "animate-spin" : ""}
-                    />
-                    {matching ? "Matching..." : "Next match"}
-                  </button>
-                </div>
-              </div>
-            ) : null}
-
-            {connectMode === "pool" ? (
-              <div>
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-[9.5px] font-semibold tracking-tight text-zinc-400 uppercase">
-                    Open Lobby Pool
-                  </span>
-                  <span className="font-mono text-[9.5px] font-medium text-emerald-600 uppercase">
-                    20s Lease Dots
-                  </span>
-                </div>
-
-                <div className="mt-2 divide-y divide-zinc-200/80 rounded-md border border-zinc-200 bg-white">
-                  {OPEN_LOBBY_POOL.map(peer => {
-                    const selected = activePeer.id === peer.id;
-                    return (
-                      <div
-                        key={peer.id}
-                        className="flex items-center justify-between gap-2 px-2.5 py-2"
-                      >
-                        <div className="flex min-w-0 items-center gap-2">
-                          <span
-                            className={`size-2 shrink-0 rounded-full ${
-                              peer.online ? "bg-emerald-500" : "bg-zinc-300"
-                            }`}
-                          />
-                          <span className="text-[12px] font-semibold text-zinc-900">
-                            {peer.name}
-                          </span>
-                          <span className="truncate text-[11.5px] font-medium text-zinc-500">
-                            {peer.topic}
-                          </span>
-                        </div>
-                        <button
-                          type="button"
-                          data-sound="select"
-                          onClick={() => switchPeerSession(peer)}
-                          className={`shrink-0 cursor-pointer rounded border px-2 py-0.5 text-[10.5px] font-medium transition-colors ${
-                            selected
-                              ? "border-blue-200 bg-blue-50 text-blue-700"
-                              : "border-zinc-200 bg-zinc-50 text-zinc-700 hover:border-zinc-300 hover:bg-white hover:text-zinc-950"
+                    <div className="flex items-center justify-between gap-2 rounded-md border border-zinc-200 bg-zinc-50/70 px-2.5 py-1.5">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span
+                          className={`size-1.5 shrink-0 rounded-full ${
+                            purged ? "bg-red-600" : "bg-blue-600"
                           }`}
-                        >
-                          {selected ? "Active" : "DM"}
-                        </button>
+                        />
+                        <span className="truncate text-[12.5px] font-medium tracking-tight text-zinc-900">
+                          trytoku.xyz/dm/{activePeer.token}
+                        </span>
                       </div>
-                    );
-                  })}
-                </div>
+
+                      <button
+                        type="button"
+                        data-sound="copy"
+                        onClick={handleCopyToken}
+                        className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded border border-zinc-200 bg-white px-2 py-0.5 text-[11px] font-medium text-zinc-700 transition-colors duration-150 hover:border-zinc-300 hover:text-zinc-950 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+                      >
+                        <CopyIcon copied={copied} size={12} strokeWidth={2} />
+                        <span>{copied ? "Copied" : "Copy"}</span>
+                      </button>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 border-t border-dashed border-zinc-200 pt-2 text-[11px] font-medium text-zinc-500">
+                      <span className="truncate">
+                        Secret stays in URL #fragment
+                      </span>
+                      <span className="shrink-0 font-mono text-[9px] text-zinc-400 uppercase">
+                        Saved locally
+                      </span>
+                    </div>
+                  </div>
+                ) : null}
+
+                {connectMode === "random" ? (
+                  <div className="flex h-full flex-col justify-between rounded-md border border-dashed border-zinc-300 bg-zinc-50/50 p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-[9.5px] font-semibold text-zinc-500 uppercase">
+                        Anonymous 1:1 Match
+                      </span>
+                      <span className="inline-flex shrink-0 items-center gap-1.5 text-[10.5px] font-medium whitespace-nowrap text-blue-600">
+                        <span className="size-1.5 rounded-full bg-blue-600" />
+                        Identity hidden
+                      </span>
+                    </div>
+
+                    <p className="text-[12px] leading-snug font-medium text-zinc-600">
+                      Pairs two random users with one-time keys so both can talk
+                      privately without sharing who they are.
+                    </p>
+
+                    <div className="flex items-center justify-between gap-2 border-t border-dashed border-zinc-200 pt-2">
+                      <div className="flex min-w-0 items-center gap-1.5 text-[11.5px]">
+                        <MiniIdenticon
+                          pattern="a"
+                          className="size-3.5 shrink-0"
+                        />
+                        <span className="shrink-0 font-semibold text-zinc-950">
+                          {activePeer.name}
+                        </span>
+                        <span className="truncate text-zinc-500">
+                          · {activePeer.topic}
+                        </span>
+                      </div>
+
+                      <button
+                        type="button"
+                        data-sound="open"
+                        disabled={matching}
+                        onClick={handleRandomPair}
+                        className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded border border-blue-600 bg-blue-600 px-2.5 py-1 text-[11px] font-medium whitespace-nowrap text-white transition-colors duration-150 hover:bg-blue-700 disabled:opacity-60"
+                      >
+                        <HugeiconsIcon
+                          icon={RefreshIcon}
+                          size={11}
+                          strokeWidth={2}
+                          className={matching ? "animate-spin" : ""}
+                        />
+                        {matching ? "Matching..." : "Next match"}
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
+
+                {connectMode === "pool" ? (
+                  <div className="flex h-full flex-col overflow-hidden rounded-md border border-zinc-200 bg-white">
+                    <div className="flex items-center justify-between border-b border-zinc-100 bg-zinc-50/70 px-3 py-1.5">
+                      <span className="font-mono text-[9.5px] font-semibold tracking-tight text-zinc-500 uppercase">
+                        Open Lobby Pool
+                      </span>
+                      <span className="font-mono text-[9px] font-medium text-emerald-600 uppercase">
+                        20s Lease Dots
+                      </span>
+                    </div>
+
+                    <div className="grid flex-1 grid-rows-3 divide-y divide-zinc-100">
+                      {OPEN_LOBBY_POOL.map(peer => {
+                        const selected = activePeer.id === peer.id;
+                        return (
+                          <div
+                            key={peer.id}
+                            className="flex items-center justify-between gap-2 px-3"
+                          >
+                            <div className="flex min-w-0 items-center gap-2">
+                              <span
+                                className={`size-2 shrink-0 rounded-full ${
+                                  peer.online ? "bg-emerald-500" : "bg-zinc-300"
+                                }`}
+                              />
+                              <span className="shrink-0 text-[12px] font-semibold text-zinc-900">
+                                {peer.name}
+                              </span>
+                              <span className="truncate text-[11.5px] font-medium text-zinc-500">
+                                {peer.topic}
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              data-sound="select"
+                              onClick={() => switchPeerSession(peer)}
+                              className={`shrink-0 cursor-pointer rounded border px-2 py-0.5 text-[10.5px] font-medium transition-colors ${
+                                selected
+                                  ? "border-blue-200 bg-blue-50 text-blue-700"
+                                  : "border-zinc-200 bg-zinc-50 text-zinc-700 hover:border-zinc-300 hover:bg-white hover:text-zinc-950"
+                              }`}
+                            >
+                              {selected ? "Active" : "DM"}
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : null}
               </div>
-            ) : null}
+            </div>
 
             <div className="grid grid-cols-[auto_1fr] items-stretch divide-x divide-zinc-200/80 overflow-hidden rounded-md border border-zinc-200 bg-white">
               <DualKeyBridgeFigure purged={purged} />
 
-              <div className="flex min-w-0 flex-col justify-between gap-2 p-3">
+              <div className="flex min-w-0 flex-col justify-between gap-2 px-3 py-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[9px] font-semibold text-zinc-400 uppercase">
+                  <span className="font-mono text-[9px] font-semibold whitespace-nowrap text-zinc-400 uppercase">
                     Safety Code
                   </span>
-                  <span className="inline-flex items-center gap-1 text-[10.5px] font-medium text-emerald-600">
+                  <span className="inline-flex shrink-0 items-center gap-1 text-[10.5px] font-medium whitespace-nowrap text-emerald-600">
                     <HugeiconsIcon
                       icon={Shield01Icon}
                       size={11}
@@ -557,7 +576,7 @@ export default function DirectMessagesSpotlight() {
                   </span>
                 </div>
 
-                <div className="font-departure text-[11px] tracking-wider text-zinc-900 tabular-nums">
+                <div className="font-departure text-[10px] tracking-normal whitespace-nowrap text-zinc-900 tabular-nums sm:text-[10.5px]">
                   {purged ? (
                     <span className="text-zinc-400">-- -- · -- -- · -- --</span>
                   ) : (
@@ -571,16 +590,16 @@ export default function DirectMessagesSpotlight() {
                   )}
                 </div>
 
-                <div className="flex items-center gap-2 border-t border-dashed border-zinc-200 pt-1.5 text-[11px] font-medium text-zinc-500">
-                  <span className="inline-flex items-center gap-1">
-                    <MiniIdenticon pattern="a" className="size-3.5" />
-                    {activePeer.name}
+                <div className="flex min-w-0 items-center gap-2 border-t border-dashed border-zinc-200 pt-1.5 text-[11px] font-medium text-zinc-500">
+                  <span className="inline-flex min-w-0 items-center gap-1 truncate">
+                    <MiniIdenticon pattern="a" className="size-3.5 shrink-0" />
+                    <span className="truncate">{activePeer.name}</span>
                   </span>
-                  <span aria-hidden="true" className="text-zinc-300">
+                  <span aria-hidden="true" className="shrink-0 text-zinc-300">
                     /
                   </span>
-                  <span className="inline-flex items-center gap-1">
-                    <MiniIdenticon pattern="b" className="size-3.5" />
+                  <span className="inline-flex shrink-0 items-center gap-1">
+                    <MiniIdenticon pattern="b" className="size-3.5 shrink-0" />
                     Deep
                   </span>
                 </div>
