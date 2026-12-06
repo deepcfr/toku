@@ -11,6 +11,8 @@ import {
   healthRoutes,
   identityRoutes,
   inviteRoutes,
+  lobbyRoutes,
+  presenceRoutes,
   pushRoutes,
   roomRoutes,
 } from "./routes";
@@ -33,7 +35,9 @@ export const apiRoutes = app
   .route("/rooms", roomRoutes)
   .route("/identities", identityRoutes)
   .route("/invites", inviteRoutes)
-  .route("/push", pushRoutes);
+  .route("/push", pushRoutes)
+  .route("/presence", presenceRoutes)
+  .route("/lobby", lobbyRoutes);
 
 // global error handler
 app.onError(errorHandler);

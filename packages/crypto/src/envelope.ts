@@ -189,4 +189,26 @@ export const SignedAuthMessages = {
     `toku:push:subscribe:${pubKeyHash}:${endpoint}:${timestamp}`,
   unsubscribePush: (pubKeyHash: string, endpoint: string, timestamp: number) =>
     `toku:push:unsubscribe:${pubKeyHash}:${endpoint}:${timestamp}`,
+  heartbeatPresence: (pubKeyHash: string, ghost: boolean, timestamp: number) =>
+    `toku:presence:heartbeat:${pubKeyHash}:${ghost ? "1" : "0"}:${timestamp}`,
+  offlinePresence: (pubKeyHash: string, timestamp: number) =>
+    `toku:presence:offline:${pubKeyHash}:${timestamp}`,
+  setLobbyPresence: (
+    pubKeyHash: string,
+    discoverable: boolean,
+    timestamp: number
+  ) =>
+    `toku:lobby:presence:${pubKeyHash}:${discoverable ? "1" : "0"}:${timestamp}`,
+  matchLobby: (pubKeyHash: string, timestamp: number) =>
+    `toku:lobby:match:${pubKeyHash}:${timestamp}`,
+  publishLobbyRoom: (
+    pubKeyHash: string,
+    roomToken: string,
+    timestamp: number
+  ) => `toku:lobby:room:publish:${pubKeyHash}:${roomToken}:${timestamp}`,
+  unpublishLobbyRoom: (
+    pubKeyHash: string,
+    roomToken: string,
+    timestamp: number
+  ) => `toku:lobby:room:unpublish:${pubKeyHash}:${roomToken}:${timestamp}`,
 } as const;

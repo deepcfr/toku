@@ -5,7 +5,11 @@ import {
   fetchPendingFromDb,
   fetchPendingFromQueue,
 } from "../services/messageService";
-import { setUserOffline, setUserOnline } from "../services/presenceService";
+import {
+  setUserOffline,
+  setUserOnline,
+  syncGlobalUserPresence,
+} from "../services/presenceService";
 import { startFanout, stopFanout } from "./fanout";
 import { handleIncomingMessage } from "./message";
 import { broadcastRoomState } from "./presence";
@@ -68,12 +72,16 @@ export async function deliverCatchUpMessages(
 export async function handleOpen(
   roomToken: string,
   pubKeyHash: string,
-  ws: WSContext
+  ws: WSContext,
+  ghost = false
 ): Promise<void> {
   const isFirstLocal = !connectionRegistry.hasRoom(roomToken);
 
   connectionRegistry.register(roomToken, pubKeyHash, ws);
-  await setUserOnline({ roomToken, pubKeyHash });
+  await Promise.all([
+    setUserOnline({ roomToken, pubKeyHash, ghost }),
+    syncGlobalUserPresence({ pubKeyHash, ghost }),
+  ]);
 
   if (isFirstLocal) {
     await startFanout(roomToken);

@@ -8,10 +8,18 @@ export const RedisKeys = {
   roomChannel: (roomToken: string) => `toku:channel:${roomToken}`,
   presence: (roomToken: string, pubKeyHash: string) =>
     `toku:presence:${roomToken}:${pubKeyHash}`,
+  userPresence: (pubKeyHash: string) => `toku:user-presence:${pubKeyHash}`,
   offlineQueue: (pubKeyHash: string) => `toku:offline:${pubKeyHash}`,
   identity: (pubKeyHash: string) => `toku:identity:${pubKeyHash}`,
   pairing: (lookupHash: string) => `toku:pairing:${lookupHash}`,
   directInvites: (recipientHash: string) => `toku:invites:${recipientHash}`,
+  lobbyPeers: () => "toku:lobby:peers",
+  lobbyPeer: (pubKeyHash: string) => `toku:lobby:peer:${pubKeyHash}`,
+  lobbyMatchQueue: () => "toku:lobby:match",
+  lobbyMatchActive: (pubKeyHash: string) =>
+    `toku:lobby:match:active:${pubKeyHash}`,
+  lobbyRooms: () => "toku:lobby:rooms",
+  lobbyRoom: (roomToken: string) => `toku:lobby:room:${roomToken}`,
   rateLimit: (action: RateLimitAction, target: string) =>
     `toku:rl:${action}:${target}`,
   ban: (identityHash: string) => `toku:ban:${identityHash}`,

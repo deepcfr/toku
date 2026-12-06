@@ -113,6 +113,7 @@ function encodeLeave(m: LeaveRoomMessage): Uint8Array {
 function encodePing(m: PresencePingMessage): Uint8Array {
   const room = utf8.encode(m.roomToken);
   const from = utf8.encode(m.from);
+  const hasGhostFlag = m.ghost !== undefined;
 
   const totalSize =
     SIZES.MAGIC +
@@ -120,7 +121,8 @@ function encodePing(m: PresencePingMessage): Uint8Array {
     SIZES.ROOM_LEN +
     room.length +
     SIZES.FROM_LEN +
-    from.length;
+    from.length +
+    (hasGhostFlag ? 1 : 0);
 
   const out = new Uint8Array(totalSize);
 
@@ -135,6 +137,11 @@ function encodePing(m: PresencePingMessage): Uint8Array {
 
   out[o++] = from.length;
   out.set(from, o);
+  o += from.length;
+
+  if (hasGhostFlag) {
+    out[o] = m.ghost ? 1 : 0;
+  }
 
   return out;
 }

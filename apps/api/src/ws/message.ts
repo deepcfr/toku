@@ -14,7 +14,7 @@ import {
   pushTrackMessageJob,
   queueOfflineMessage,
 } from "../services/messageService";
-import { isUserOnline } from "../services/presenceService";
+import { isUserConnected } from "../services/presenceService";
 import { dispatchPushWake } from "../services/pushService";
 import { getRoomMembers, isRoomMember } from "../services/roomService";
 import { handlePresencePing } from "./presence";
@@ -69,8 +69,11 @@ async function handleChat(
   // route to offline queue + trigger opaque push alert for disconnected members
   const offlineRecipients: string[] = [];
   for (const recipientHash of recipientHashes) {
-    const online = await isUserOnline({ roomToken, pubKeyHash: recipientHash });
-    if (!online) {
+    const connected = await isUserConnected({
+      roomToken,
+      pubKeyHash: recipientHash,
+    });
+    if (!connected) {
       offlineRecipients.push(recipientHash);
       await queueOfflineMessage({
         pubKeyHash: recipientHash,
@@ -158,7 +161,7 @@ export async function handleIncomingMessage(
       break;
 
     case MessageType.PRESENCE_PING:
-      await handlePresencePing(roomToken, senderPubKeyHash);
+      await handlePresencePing(roomToken, senderPubKeyHash, msg.ghost);
       break;
 
     case MessageType.KEY_EXCHANGE:

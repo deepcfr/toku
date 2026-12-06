@@ -8,7 +8,11 @@ import {
   subscribeToRoom,
   unsubscribeFromRoom,
 } from "../src/services/messageService";
-import { isUserOnline, setUserOnline } from "../src/services/presenceService";
+import {
+  isUserConnected,
+  isUserOnline,
+  setUserOnline,
+} from "../src/services/presenceService";
 import { addMemberToRoom, createRoom } from "../src/services/roomService";
 import {
   deliverCatchUpMessages,
@@ -289,6 +293,63 @@ describe("WebSocket Gateway Subsystem", () => {
 
       await deliverCatchUpMessages(testRoomToken, aliceHash, mock.ws);
       expect(mock.sent.length).toBeGreaterThanOrEqual(1);
+    });
+
+    it("supports Ghost Mode on connect and live PRESENCE_PING toggles", async () => {
+      const aliceSocket = createMockSocket();
+      const bobSocket = createMockSocket();
+
+      // Alice opens visible, Bob opens in Ghost Mode
+      await handleOpen(testRoomToken, aliceHash, aliceSocket.ws, false);
+      await handleOpen(testRoomToken, bobHash, bobSocket.ws, true);
+
+      expect(
+        await isUserOnline({ roomToken: testRoomToken, pubKeyHash: aliceHash })
+      ).toBe(true);
+      expect(
+        await isUserOnline({ roomToken: testRoomToken, pubKeyHash: bobHash })
+      ).toBe(false);
+      expect(
+        await isUserConnected({ roomToken: testRoomToken, pubKeyHash: bobHash })
+      ).toBe(true);
+
+      // Bob flips Ghost Mode OFF mid-session via PRESENCE_PING
+      await handleMessage(
+        testRoomToken,
+        bobHash,
+        encode({
+          type: MessageType.PRESENCE_PING,
+          roomToken: testRoomToken,
+          from: bobHash,
+          ghost: false,
+        }).buffer
+      );
+
+      expect(
+        await isUserOnline({ roomToken: testRoomToken, pubKeyHash: bobHash })
+      ).toBe(true);
+
+      // Bob flips Ghost Mode back ON mid-session
+      await handleMessage(
+        testRoomToken,
+        bobHash,
+        encode({
+          type: MessageType.PRESENCE_PING,
+          roomToken: testRoomToken,
+          from: bobHash,
+          ghost: true,
+        }).buffer
+      );
+
+      expect(
+        await isUserOnline({ roomToken: testRoomToken, pubKeyHash: bobHash })
+      ).toBe(false);
+      expect(
+        await isUserConnected({ roomToken: testRoomToken, pubKeyHash: bobHash })
+      ).toBe(true);
+
+      await handleClose(testRoomToken, aliceHash);
+      await handleClose(testRoomToken, bobHash);
     });
   });
 });

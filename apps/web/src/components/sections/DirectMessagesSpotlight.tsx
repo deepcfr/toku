@@ -20,9 +20,96 @@ import {
   DualKeyBridgeFigure,
 } from "./direct-messages/dm-iso";
 
+type ConnectMode = "direct" | "random" | "pool";
+
+interface PeerProfile {
+  id: string;
+  name: string;
+  topic: string;
+  token: string;
+  safetyCode: string;
+  online: boolean;
+  anonymous?: boolean;
+  starterWhisper: string;
+}
+
+const DIRECT_PEER: PeerProfile = {
+  id: "vutu",
+  name: "Vutu",
+  topic: "Known peer",
+  token: "dm_8f2a9c4e",
+  safetyCode: "7F 4A · 9C 12 · E0 B8",
+  online: true,
+  starterWhisper: "meet behind the library at 9 👀",
+};
+
+const RANDOM_MATCH_POOL: readonly PeerProfile[] = [
+  {
+    id: "anon-4b",
+    name: "Anon #4B",
+    topic: "late night ideas",
+    token: "dm_71c4a0e2",
+    safetyCode: "A2 19 · 6D 8F · 3C 04",
+    online: true,
+    anonymous: true,
+    starterWhisper: "hey! random match landed. what are u working on?",
+  },
+  {
+    id: "anon-9e",
+    name: "Anon #9E",
+    topic: "indie apps & music",
+    token: "dm_39b8d4f1",
+    safetyCode: "C8 50 · 1E 7B · 94 D2",
+    online: true,
+    anonymous: true,
+    starterWhisper: "real identity stays hidden here. nice to meet u",
+  },
+  {
+    id: "anon-2c",
+    name: "Anon #2C",
+    topic: "quiet coffee break",
+    token: "dm_5e0a3b7d",
+    safetyCode: "4D E3 · 88 2A · 1F 6C",
+    online: true,
+    anonymous: true,
+    starterWhisper: "just dropped into 1:1 match. hows your evening?",
+  },
+];
+
+const OPEN_LOBBY_POOL: readonly PeerProfile[] = [
+  {
+    id: "vutu-pool",
+    name: "Vutu",
+    topic: "design & crypto",
+    token: "dm_8f2a9c4e",
+    safetyCode: "7F 4A · 9C 12 · E0 B8",
+    online: true,
+    starterWhisper: "meet behind the library at 9 👀",
+  },
+  {
+    id: "snigdha-pool",
+    name: "Snigdha",
+    topic: "midnight tea & books",
+    token: "dm_4a92f1c8",
+    safetyCode: "9B 11 · E4 30 · 5A C7",
+    online: true,
+    starterWhisper: "saw u in the open pool, say hi",
+  },
+  {
+    id: "manish-pool",
+    name: "Manish",
+    topic: "away · back shortly",
+    token: "dm_6c31d8a4",
+    safetyCode: "2F 8D · 04 C1 · B3 9A",
+    online: false,
+    starterWhisper: "leave a burning note for when I'm back",
+  },
+];
+
 type DmMessage = {
   id: string;
-  sender: "Vutu" | "Deep";
+  sender: string;
+  isSelf: boolean;
   text: string;
   ttlTotal: number | null;
   secondsLeft: number | null;
@@ -30,51 +117,61 @@ type DmMessage = {
   dissolving?: boolean;
 };
 
-const INITIAL_MESSAGES: readonly DmMessage[] = [
-  {
-    id: "whisper-1",
-    sender: "Vutu",
-    text: "meet behind the library at 9 👀",
-    ttlTotal: null,
-    secondsLeft: null,
-    whisper: true,
-  },
-  {
-    id: "burn-1",
-    sender: "Deep",
-    text: "screenshot guard is on, send the code",
-    ttlTotal: 20,
-    secondsLeft: 18,
-  },
-];
+function buildInitialMessages(peer: PeerProfile): DmMessage[] {
+  return [
+    {
+      id: `whisper-${peer.id}`,
+      sender: peer.name,
+      isSelf: false,
+      text: peer.starterWhisper,
+      ttlTotal: null,
+      secondsLeft: null,
+      whisper: true,
+    },
+    {
+      id: `burn-${peer.id}`,
+      sender: "Deep",
+      isSelf: true,
+      text: peer.anonymous
+        ? "cool, keys verified cleanly. chat anytime"
+        : "screenshot guard is on, send the code",
+      ttlTotal: 20,
+      secondsLeft: 18,
+    },
+  ];
+}
 
 const QUICK_SENDS: readonly {
   label: string;
   text: string;
-  sender: "Vutu" | "Deep";
+  isSelf: boolean;
 }[] = [
-  { label: "where are u rn?", text: "where are u rn?", sender: "Deep" },
-  { label: "omw 5 mins", text: "omw 5 mins", sender: "Vutu" },
+  { label: "where are u rn?", text: "where are u rn?", isSelf: true },
+  { label: "omw 5 mins", text: "omw 5 mins", isSelf: false },
   {
     label: "dont tell anyone",
     text: "dont tell anyone",
-    sender: "Deep",
+    isSelf: true,
   },
 ];
 
-const TOKEN = "dm_8f2a9c4e";
 const RING_CIRCUMFERENCE = 31.42;
 
 export default function DirectMessagesSpotlight() {
   const sectionRef = useRef<HTMLElement>(null);
   const beamContainerRef = useRef<HTMLDivElement>(null);
-  const vutuRef = useRef<HTMLSpanElement>(null);
+  const peerRef = useRef<HTMLSpanElement>(null);
   const relayRef = useRef<HTMLSpanElement>(null);
   const deepRef = useRef<HTMLSpanElement>(null);
 
-  const [messages, setMessages] = useState<DmMessage[]>(() => [
-    ...INITIAL_MESSAGES,
-  ]);
+  const [connectMode, setConnectMode] = useState<ConnectMode>("direct");
+  const [activePeer, setActivePeer] = useState<PeerProfile>(DIRECT_PEER);
+  const [randomIdx, setRandomIdx] = useState(0);
+  const [matching, setMatching] = useState(false);
+  const [ghostMode, setGhostMode] = useState(false);
+  const [messages, setMessages] = useState<DmMessage[]>(() =>
+    buildInitialMessages(DIRECT_PEER)
+  );
   const [draft, setDraft] = useState("");
   const [revealed, setRevealed] = useState(false);
   const [blackout, setBlackout] = useState(false);
@@ -141,8 +238,44 @@ export default function DirectMessagesSpotlight() {
     return () => window.clearTimeout(timer);
   }, [messages, purged]);
 
+  const switchPeerSession = (peer: PeerProfile) => {
+    clearTimers();
+    setActivePeer(peer);
+    setPurged(false);
+    setBlackout(false);
+    setRevealed(false);
+    setLastBurnedNote(false);
+    setMessages(buildInitialMessages(peer));
+  };
+
+  const handleModeChange = (mode: ConnectMode) => {
+    setConnectMode(mode);
+    if (mode === "direct") {
+      switchPeerSession(DIRECT_PEER);
+    } else if (mode === "random") {
+      const next = RANDOM_MATCH_POOL[randomIdx] ?? RANDOM_MATCH_POOL[0]!;
+      switchPeerSession(next);
+    } else {
+      const firstOnline = OPEN_LOBBY_POOL[0] ?? DIRECT_PEER;
+      switchPeerSession(firstOnline);
+    }
+  };
+
+  const handleRandomPair = () => {
+    if (matching) return;
+    setMatching(true);
+    const id = window.setTimeout(() => {
+      const nextIdx = (randomIdx + 1) % RANDOM_MATCH_POOL.length;
+      const nextPeer = RANDOM_MATCH_POOL[nextIdx] ?? RANDOM_MATCH_POOL[0]!;
+      setRandomIdx(nextIdx);
+      setMatching(false);
+      switchPeerSession(nextPeer);
+    }, 360);
+    timersRef.current.push(id);
+  };
+
   const handleCopyToken = () => {
-    const url = `https://trytoku.xyz/dm/${TOKEN}`;
+    const url = `https://trytoku.xyz/dm/${activePeer.token}`;
     if (typeof navigator !== "undefined" && navigator.clipboard) {
       void navigator.clipboard.writeText(url).catch(() => {});
     }
@@ -157,14 +290,15 @@ export default function DirectMessagesSpotlight() {
     );
   };
 
-  const appendTimedDrop = (text: string, sender: "Vutu" | "Deep") => {
+  const appendTimedDrop = (text: string, isSelf: boolean) => {
     const trimmed = text.trim();
     if (!trimmed) return;
 
     const id = `live-${nextIdRef.current++}`;
     const newMsg: DmMessage = {
       id,
-      sender,
+      sender: isSelf ? "Deep" : activePeer.name,
+      isSelf,
       text: trimmed,
       ttlTotal: 15,
       secondsLeft: 15,
@@ -174,7 +308,8 @@ export default function DirectMessagesSpotlight() {
     if (purged) {
       setPurged(false);
       setBlackout(false);
-      setMessages([INITIAL_MESSAGES[0]!, newMsg]);
+      const starter = buildInitialMessages(activePeer)[0];
+      setMessages(starter ? [starter, newMsg] : [newMsg]);
       return;
     }
 
@@ -189,7 +324,7 @@ export default function DirectMessagesSpotlight() {
   const handleDraftSubmit = (event: React.FormEvent) => {
     event.preventDefault();
     if (!draft.trim()) return;
-    appendTimedDrop(draft, "Deep");
+    appendTimedDrop(draft, true);
     setDraft("");
   };
 
@@ -207,12 +342,7 @@ export default function DirectMessagesSpotlight() {
   };
 
   const handleRestoreDemo = () => {
-    clearTimers();
-    setPurged(false);
-    setBlackout(false);
-    setRevealed(false);
-    setLastBurnedNote(false);
-    setMessages([...INITIAL_MESSAGES]);
+    switchPeerSession(activePeer);
   };
 
   return (
@@ -236,8 +366,8 @@ export default function DirectMessagesSpotlight() {
           </div>
 
           <p className="max-w-[38ch] text-[13px] leading-relaxed font-medium text-zinc-500 md:text-right">
-            Verify each other with visual key badges, keep sensitive drops
-            hidden until tapped, and burn every line from both screens.
+            Meet via random 1:1 matching or the open user pool, track active
+            green dots across your dashboard, or switch on ghost mode.
           </p>
         </div>
 
@@ -247,40 +377,167 @@ export default function DirectMessagesSpotlight() {
       {/* TODO: Verify X25519 key agreement, AES-GCM burn timers, and DELETE /v1/api/rooms/:token claims against packages/crypto, packages/protocol, and apps/api */}
       <div className="relative grid grid-cols-1 divide-y-[0.5px] divide-zinc-300/50 border-b-[0.5px] border-zinc-300/50 bg-white md:grid-cols-[0.96fr_1.04fr] md:divide-x-[0.5px] md:divide-y-0">
         <div className="flex flex-col justify-between gap-5 p-6 md:p-8">
-          <div className="space-y-5">
+          <div className="space-y-4">
             <div>
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-[9.5px] font-semibold tracking-tight text-zinc-400 uppercase">
-                  Private Chat Link
-                </span>
-                <span className="font-mono text-[9.5px] font-medium text-zinc-400 uppercase">
-                  Private 1:1
-                </span>
+              <span className="font-mono text-[9.5px] font-semibold tracking-tight text-zinc-400 uppercase">
+                How You Connect
+              </span>
+              <div className="mt-2 grid grid-cols-3 rounded-md border border-zinc-200 bg-zinc-50 p-0.5">
+                {(
+                  [
+                    { id: "direct", label: "Direct Link" },
+                    { id: "random", label: "Random 1:1" },
+                    { id: "pool", label: "Open Pool" },
+                  ] as const
+                ).map(tab => {
+                  const active = connectMode === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      data-sound="select"
+                      onClick={() => handleModeChange(tab.id)}
+                      className={`cursor-pointer rounded-[5px] px-2 py-1.5 text-[11.5px] font-medium tracking-tight transition-colors duration-150 ${
+                        active
+                          ? "bg-white text-zinc-950 shadow-[0_1px_2px_rgb(0_0_0/0.06)]"
+                          : "text-zinc-500 hover:text-zinc-900"
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
               </div>
+            </div>
 
-              <div className="mt-2 flex items-center justify-between gap-2 rounded-md border border-zinc-200 bg-zinc-50/70 px-3 py-2">
-                <div className="flex min-w-0 items-center gap-2">
-                  <span
-                    className={`size-1.5 shrink-0 rounded-full ${
-                      purged ? "bg-red-600" : "bg-blue-600"
-                    }`}
-                  />
-                  <span className="truncate text-[13px] font-medium tracking-tight text-zinc-900">
-                    trytoku.xyz/dm/{TOKEN}
+            {connectMode === "direct" ? (
+              <div>
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-[9.5px] font-semibold tracking-tight text-zinc-400 uppercase">
+                    Private Chat Link
+                  </span>
+                  <span className="font-mono text-[9.5px] font-medium text-zinc-400 uppercase">
+                    Long-Lived 1:1
                   </span>
                 </div>
 
-                <button
-                  type="button"
-                  data-sound="copy"
-                  onClick={handleCopyToken}
-                  className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded border border-zinc-200 bg-white px-2 py-1 text-[11px] font-medium text-zinc-700 transition-colors duration-150 hover:border-zinc-300 hover:text-zinc-950 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
-                >
-                  <CopyIcon copied={copied} size={13} strokeWidth={2} />
-                  <span>{copied ? "Copied" : "Copy"}</span>
-                </button>
+                <div className="mt-2 flex items-center justify-between gap-2 rounded-md border border-zinc-200 bg-zinc-50/70 px-3 py-2">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span
+                      className={`size-1.5 shrink-0 rounded-full ${
+                        purged ? "bg-red-600" : "bg-blue-600"
+                      }`}
+                    />
+                    <span className="truncate text-[13px] font-medium tracking-tight text-zinc-900">
+                      trytoku.xyz/dm/{activePeer.token}
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    data-sound="copy"
+                    onClick={handleCopyToken}
+                    className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded border border-zinc-200 bg-white px-2 py-1 text-[11px] font-medium text-zinc-700 transition-colors duration-150 hover:border-zinc-300 hover:text-zinc-950 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+                  >
+                    <CopyIcon copied={copied} size={13} strokeWidth={2} />
+                    <span>{copied ? "Copied" : "Copy"}</span>
+                  </button>
+                </div>
               </div>
-            </div>
+            ) : null}
+
+            {connectMode === "random" ? (
+              <div className="rounded-md border border-dashed border-zinc-300 bg-zinc-50/60 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-[9.5px] font-semibold text-zinc-500 uppercase">
+                    Anonymous 1:1 Match
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-[10.5px] font-medium text-blue-600">
+                    <span className="size-1.5 rounded-full bg-blue-600" />
+                    Identity hidden
+                  </span>
+                </div>
+                <p className="mt-1.5 text-[12px] leading-relaxed font-medium text-zinc-500">
+                  Pairs two strangers with one-time keys so both can talk
+                  privately without knowing who the other person is.
+                </p>
+                <div className="mt-2.5 flex items-center justify-between gap-2">
+                  <span className="text-[11.5px] font-medium text-zinc-700">
+                    Matched:{" "}
+                    <span className="font-semibold text-zinc-950">
+                      {activePeer.name}
+                    </span>{" "}
+                    · {activePeer.topic}
+                  </span>
+                  <button
+                    type="button"
+                    data-sound="open"
+                    disabled={matching}
+                    onClick={handleRandomPair}
+                    className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded border border-blue-200 bg-blue-600 px-2.5 py-1 text-[11px] font-medium text-white transition-colors duration-150 hover:bg-blue-700 disabled:opacity-60"
+                  >
+                    <HugeiconsIcon
+                      icon={RefreshIcon}
+                      size={11}
+                      strokeWidth={2}
+                      className={matching ? "animate-spin" : ""}
+                    />
+                    {matching ? "Matching..." : "Next match"}
+                  </button>
+                </div>
+              </div>
+            ) : null}
+
+            {connectMode === "pool" ? (
+              <div>
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-[9.5px] font-semibold tracking-tight text-zinc-400 uppercase">
+                    Open Lobby Pool
+                  </span>
+                  <span className="font-mono text-[9.5px] font-medium text-emerald-600 uppercase">
+                    20s Lease Dots
+                  </span>
+                </div>
+
+                <div className="mt-2 divide-y divide-zinc-200/80 rounded-md border border-zinc-200 bg-white">
+                  {OPEN_LOBBY_POOL.map(peer => {
+                    const selected = activePeer.id === peer.id;
+                    return (
+                      <div
+                        key={peer.id}
+                        className="flex items-center justify-between gap-2 px-2.5 py-2"
+                      >
+                        <div className="flex min-w-0 items-center gap-2">
+                          <span
+                            className={`size-2 shrink-0 rounded-full ${
+                              peer.online ? "bg-emerald-500" : "bg-zinc-300"
+                            }`}
+                          />
+                          <span className="text-[12px] font-semibold text-zinc-900">
+                            {peer.name}
+                          </span>
+                          <span className="truncate text-[11.5px] font-medium text-zinc-500">
+                            {peer.topic}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          data-sound="select"
+                          onClick={() => switchPeerSession(peer)}
+                          className={`shrink-0 cursor-pointer rounded border px-2 py-0.5 text-[10.5px] font-medium transition-colors ${
+                            selected
+                              ? "border-blue-200 bg-blue-50 text-blue-700"
+                              : "border-zinc-200 bg-zinc-50 text-zinc-700 hover:border-zinc-300 hover:bg-white hover:text-zinc-950"
+                          }`}
+                        >
+                          {selected ? "Active" : "DM"}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
 
             <div className="grid grid-cols-[auto_1fr] items-stretch divide-x divide-zinc-200/80 overflow-hidden rounded-md border border-zinc-200 bg-white">
               <DualKeyBridgeFigure purged={purged} />
@@ -305,7 +562,8 @@ export default function DirectMessagesSpotlight() {
                     <span className="text-zinc-400">-- -- · -- -- · -- --</span>
                   ) : (
                     <EncryptedText
-                      text="7F 4A · 9C 12 · E0 B8"
+                      key={activePeer.safetyCode}
+                      text={activePeer.safetyCode}
                       revealDelayMs={38}
                       encryptedClassName="text-blue-600/75"
                       revealedClassName="text-zinc-900"
@@ -316,7 +574,7 @@ export default function DirectMessagesSpotlight() {
                 <div className="flex items-center gap-2 border-t border-dashed border-zinc-200 pt-1.5 text-[11px] font-medium text-zinc-500">
                   <span className="inline-flex items-center gap-1">
                     <MiniIdenticon pattern="a" className="size-3.5" />
-                    Vutu
+                    {activePeer.name}
                   </span>
                   <span aria-hidden="true" className="text-zinc-300">
                     /
@@ -339,7 +597,7 @@ export default function DirectMessagesSpotlight() {
                     key={preset.label}
                     type="button"
                     data-sound="open"
-                    onClick={() => appendTimedDrop(preset.text, preset.sender)}
+                    onClick={() => appendTimedDrop(preset.text, preset.isSelf)}
                     className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-red-200/80 bg-red-50/35 px-2.5 py-1 text-[11.5px] font-medium tracking-tight text-zinc-700 transition-colors duration-150 hover:border-red-300 hover:bg-red-50/70 hover:text-zinc-950 active:scale-[0.98]"
                   >
                     <HugeiconsIcon
@@ -355,23 +613,46 @@ export default function DirectMessagesSpotlight() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-dashed border-zinc-200 pt-4">
-            <button
-              type="button"
-              data-sound="select"
-              aria-pressed={blackout}
-              disabled={purged}
-              onClick={() => setBlackout(current => !current)}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-[11.5px] font-medium text-zinc-700 transition-colors duration-150 hover:border-zinc-300 hover:text-zinc-950 disabled:cursor-not-allowed disabled:opacity-45"
-            >
-              <LockIcon
-                unlocked={!blackout}
-                size={13}
-                strokeWidth={2}
-                className={blackout ? "text-amber-600" : "text-zinc-500"}
-              />
-              <span>{blackout ? "Show screen" : "Hide screen"}</span>
-            </button>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-zinc-200 pt-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                data-sound="select"
+                aria-pressed={ghostMode}
+                disabled={purged}
+                onClick={() => setGhostMode(current => !current)}
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[11.5px] font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-45 ${
+                  ghostMode
+                    ? "border-zinc-900 bg-zinc-900 text-white"
+                    : "border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300 hover:text-zinc-950"
+                }`}
+              >
+                <EyeIcon
+                  closed={ghostMode}
+                  size={13}
+                  strokeWidth={2}
+                  className={ghostMode ? "text-zinc-200" : "text-zinc-500"}
+                />
+                <span>{ghostMode ? "Ghost: On" : "Ghost: Off"}</span>
+              </button>
+
+              <button
+                type="button"
+                data-sound="select"
+                aria-pressed={blackout}
+                disabled={purged}
+                onClick={() => setBlackout(current => !current)}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-[11.5px] font-medium text-zinc-700 transition-colors duration-150 hover:border-zinc-300 hover:text-zinc-950 disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                <LockIcon
+                  unlocked={!blackout}
+                  size={13}
+                  strokeWidth={2}
+                  className={blackout ? "text-amber-600" : "text-zinc-500"}
+                />
+                <span>{blackout ? "Show screen" : "Hide screen"}</span>
+              </button>
+            </div>
 
             {purged ? (
               <Button
@@ -403,7 +684,7 @@ export default function DirectMessagesSpotlight() {
           <SchematicWell className="p-4">
             <div className="flex items-center justify-between gap-2 border-b border-dashed border-zinc-300/80 pb-2.5">
               <span className="font-departure text-[10px] text-zinc-500 uppercase">
-                PRIVATE 1:1 CHAT
+                {activePeer.anonymous ? "RANDOM 1:1 MATCH" : "PRIVATE 1:1 CHAT"}
               </span>
               <span className="inline-flex items-center gap-1.5 rounded border border-zinc-200 bg-white px-2 py-0.5 text-[10.5px] font-medium text-zinc-600">
                 <span
@@ -412,14 +693,20 @@ export default function DirectMessagesSpotlight() {
                       ? "bg-red-600"
                       : blackout
                         ? "bg-amber-500"
-                        : "bg-emerald-500"
+                        : ghostMode
+                          ? "border border-dashed border-zinc-500 bg-zinc-200"
+                          : "bg-emerald-500"
                   }`}
                 />
                 {purged
                   ? "Session wiped"
                   : blackout
                     ? "Screen shielded"
-                    : "2 peers active"}
+                    : ghostMode
+                      ? "Ghost mode · dot hidden"
+                      : activePeer.online
+                        ? "2 peers active"
+                        : "1 peer offline"}
               </span>
             </div>
 
@@ -429,24 +716,40 @@ export default function DirectMessagesSpotlight() {
                 className="relative flex items-center justify-between border-b border-zinc-100 pb-3"
               >
                 <span
-                  ref={vutuRef}
+                  ref={peerRef}
                   className="relative z-10 inline-flex items-center gap-1.5 rounded border border-zinc-200 bg-white px-2 py-1 text-[11px] font-medium text-zinc-900"
                 >
+                  <span
+                    className={`size-1.5 rounded-full ${
+                      activePeer.online ? "bg-emerald-500" : "bg-zinc-300"
+                    }`}
+                  />
                   <MiniIdenticon pattern="a" className="size-3.5" />
-                  Vutu
+                  {activePeer.name}
                 </span>
 
                 <span
                   ref={relayRef}
                   className="relative z-10 rounded border border-zinc-200 bg-zinc-50 px-2 py-0.5 font-departure text-[9px] text-zinc-600 uppercase"
                 >
-                  {purged ? "CLOSED" : "PRIVATE"}
+                  {purged
+                    ? "CLOSED"
+                    : activePeer.anonymous
+                      ? "BLIND"
+                      : "PRIVATE"}
                 </span>
 
                 <span
                   ref={deepRef}
                   className="relative z-10 inline-flex items-center gap-1.5 rounded border border-zinc-200 bg-white px-2 py-1 text-[11px] font-medium text-zinc-900"
                 >
+                  <span
+                    className={`size-1.5 rounded-full ${
+                      ghostMode
+                        ? "border border-zinc-400 bg-zinc-200"
+                        : "bg-emerald-500"
+                    }`}
+                  />
                   Deep
                   <MiniIdenticon pattern="b" className="size-3.5" />
                 </span>
@@ -455,7 +758,7 @@ export default function DirectMessagesSpotlight() {
                   <>
                     <AnimatedBeam
                       containerRef={beamContainerRef}
-                      fromRef={vutuRef}
+                      fromRef={peerRef}
                       toRef={relayRef}
                       duration={2.4}
                       pathColor="#d4d4d8"
@@ -586,7 +889,7 @@ export default function DirectMessagesSpotlight() {
                           <div className="flex items-center justify-between gap-2">
                             <span className="inline-flex items-center gap-1.5 text-[10.5px] font-semibold text-zinc-800">
                               <MiniIdenticon
-                                pattern={msg.sender === "Vutu" ? "a" : "b"}
+                                pattern={msg.isSelf ? "b" : "a"}
                                 className="size-3"
                               />
                               {msg.sender}

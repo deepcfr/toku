@@ -15,6 +15,8 @@ export const wsRoutes = new Hono<AppEnv>().get(
   upgradeWebSocket(c => {
     const token = c.req.param("token");
     const pubKeyHash = c.req.query("pubKeyHash");
+    const ghostParam = c.req.query("ghost");
+    const ghost = ghostParam === "1" || ghostParam === "true";
 
     return {
       async onOpen(_event, ws) {
@@ -44,7 +46,7 @@ export const wsRoutes = new Hono<AppEnv>().get(
           return;
         }
 
-        await handleOpen(token, pubKeyHash, ws);
+        await handleOpen(token, pubKeyHash, ws, ghost);
       },
 
       onMessage(event) {

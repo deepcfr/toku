@@ -58,6 +58,7 @@ export interface DeliveryAckMessage extends BaseMessage {
 export interface PresencePingMessage extends BaseMessage {
   type: typeof MessageType.PRESENCE_PING;
   from: string;
+  ghost?: boolean;
 }
 
 export interface RoomStateMessage extends BaseMessage {

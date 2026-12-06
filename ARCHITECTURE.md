@@ -465,7 +465,11 @@ The BullMQ producer queue (`toku-worker`) is configured with production-grade re
    - `push_subscriptions` (`007_push_subscriptions.sql`) stores device push endpoints bound strictly to signed `pubKeyHash` keys (`POST / DELETE /v1/api/push/subscribe`, `GET /v1/api/push/vapid-public-key`).
    - WebSocket chat delivery (`ws/message.ts`) and direct in-app invites (`inviteService.ts`) dispatch `SEND_PUSH` BullMQ jobs carrying strictly opaque wake metadata (`{ eventType, channelToken }`, zero plaintext or sender identity).
    - Worker processor `pushProcessor.ts` delivers notifications via `web-push` and automatically deletes `404`/`410` expired endpoints. Frontend `sw.js`, `manifest.webmanifest`, and `apps/web/src/lib/push.ts` handle Service Worker wakeups and iOS Safari PWA Home Screen checks.
-4. **[Next] Account-Free `/ask/:handle` & Anonymous Push Replies**:
+4. **[Implemented] First-Time Discovery, Dashboard Peer/Room Continuity, Green Dots & Ghost Mode**:
+   - **Open Lobby & 1:1 Quick Match** (`/v1/api/lobby`): Opt-in discoverable peers (`25s` TTL), atomic 1:1 matchmaking (`30s` queue), and opt-in public rooms (`POST /v1/api/lobby/rooms`) allow first-time users with zero contacts to connect cleanly inside `toku`.
+   - **Browser-Local Dashboard History** (`apps/web/src/lib/dashboard.ts`): Past DM contacts and joined rooms persist only on the user's device, letting them jump back into an ongoing `dm_` thread or automatically create and invite a new `dm_` session without server-side friend graphs.
+   - **Presence Leases & Ghost Mode** (`/v1/api/presence` + `0x06 PRESENCE_PING`): Global (`toku:user-presence:<hash>`) and room (`toku:presence:<token>:<hash>`) leases use `"1"` vs `"ghost"` states to drive live green dots on Dashboards, Rooms, and DMs while masking Ghost Mode participants cleanly across all three views.
+5. **[Next] Account-Free `/ask/:handle` & Anonymous Push Replies**:
    - Visitors submit questions without accounts while their browser silently generates a one-time X25519 `replyPubKey` in IndexedDB.
    - Owners reply cleanly into short-TTL dead-drops (`toku:reply:<dropId>`) encrypted to `replyPubKey`, firing a wake push alert strictly to `replyPubKeyHash` (or bookmark receipt) without revealing either side's identity.
 
@@ -519,3 +523,21 @@ If someone asks how `toku` works under the hood without storing passwords, leaki
   3. `@toku/worker` sends an **empty "wake up" ping** (`{ type: "CHAT_MESSAGE", channelToken: "dm_..." }`, zero text, zero sender). Your device's Service Worker wakes up and shows `"New encrypted message"`; tapping it opens the chat where your browser decrypts locally.
   4. If a browser token expires (`404` or `410 Gone` from Apple/Google), the worker deletes that dead row from PostgreSQL automatically.
   5. **iOS Safari Note**: Apple only enables Web Push for web apps after tapping **"Add to Home Screen"** (installing the PWA via `manifest.webmanifest`). Desktop browsers and Android Chrome work right inside a normal tab.
+
+### 8.5 First-Time Discovery, Dashboard History, Green Dots & Ghost Mode
+
+Vutu's edge cases highlight four connected behaviors for real users using `toku`:
+
+1. **Starting a DM or Room When You Know Nobody Yet (`/v1/api/lobby`)**:
+   - If you already know a friend outside `toku`, sharing a `#fragment` link, 6-char pairing code, or direct `pubKeyHash` invite works seamlessly.
+   - If you are brand new and know nobody, you can open the opt-in **Open Lobby** (`GET /v1/api/lobby`), pick an online user who marked themselves discoverable (25s live TTL, never permanent), hit **Quick 1:1 Match** (`POST /v1/api/lobby/match`), or join an active opt-in **Public Room** (`POST /v1/api/lobby/rooms`). When two strangers pair, the initiator's browser still creates an end-to-end encrypted `dm_` room and seals the secret directly for the peer, so zero-knowledge rules never break.
+2. **Remembering Past DMs & Rooms on Your Dashboard Without a Server Social Graph (`apps/web/src/lib/dashboard.ts`)**:
+   - The server should **never** store a database table saying "Alice talks to Bob". Instead, your own browser stores your recent `SavedDmPeer` list and `SavedRoomEntry` list locally under your `pubKeyHash`.
+   - When you leave a DM or close a tab and come back later, Bob stays listed on your Dashboard. Tapping Bob either rejoins the existing long-lived `dm_` channel (`expires_at = NULL`) or, if it was previously purged, creates a fresh `dm_` channel and seals a direct encrypted invite to Bob (waking him with a push notification). The same applies to active `rm_` rooms until their timer expires.
+3. **Green Dots via 20-Second Presence Leases (`/v1/api/presence` + Redis)**:
+   - How does your Dashboard show a green dot next to Bob even when neither of you currently has a chat WebSocket open?
+   - Every active browser renews a tiny **20-second Redis key** (`toku:user-presence:<pubKeyHash>`) every ~7 seconds while open (`PUT /v1/api/presence/heartbeat`). Your Dashboard asks `POST /v1/api/presence/query` with your saved peer hashes and room tokens, and Redis checks them in one fast batch (`MGET`). If Bob closes his tab or loses signal, his key expires cleanly after 20 seconds and his dot turns grey without cron cleanup.
+4. **Ghost Mode Across DMs, Rooms & Dashboard (`"1"` vs `"ghost"`)**:
+   - Suppose you want to read messages or browse your Dashboard quietly without showing a green dot.
+   - Turning **Ghost Mode ON** stores `"ghost"` instead of `"1"` in both your global lease (`toku:user-presence:<hash>`) and room socket lease (`toku:presence:<room>:<hash>`). You can even toggle Ghost Mode mid-chat over the binary WebSocket wire (`0x06 PRESENCE_PING` with a 1-byte ghost flag).
+   - **Why storing `"ghost"` is smarter than deleting presence**: The server still knows your WebSocket is live so it delivers incoming encrypted frames directly without sending noisy offline Web Push notifications, yet `ROOM_STATE`, `POST /v1/api/presence/query`, and Open Lobby filters only return `"1"` users, keeping your green dot hidden everywhere.

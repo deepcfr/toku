@@ -33,12 +33,14 @@ const INBOX_SPECS: readonly SpecChip[] = [
 ];
 
 const DM_SPECS: readonly SpecChip[] = [
+  { icon: ChatLock01Icon, label: "Random 1:1 & Pool" },
+  { icon: EyeOffIcon, label: "Ghost mode" },
   { icon: Shield01Icon, label: "Visual verify" },
-  { icon: EyeOffIcon, label: "Tap to reveal" },
 ];
 
 const ROOM_SPECS: readonly SpecChip[] = [
   { icon: Clock01Icon, label: "15m to 7d" },
+  { icon: UserGroupIcon, label: "Open or private" },
   { icon: Key01Icon, label: "Password lock" },
 ];
 
@@ -195,9 +197,9 @@ export default function ChannelModes() {
           </div>
 
           <p className="mt-2 flex-1 text-[13.5px] leading-relaxed font-medium text-zinc-500">
-            Chat privately one-on-one with simple visual badges to verify who
-            you&apos;re talking to. Hide sensitive messages until tapped, or
-            wipe both screens at once.
+            Pair with a random stranger in 1:1 match, pick an active peer from
+            the open pool, or share a direct key. Past contacts stay on your
+            dashboard with green active dots and ghost mode.
           </p>
 
           <div className="mt-4 flex flex-wrap gap-1.5">
@@ -208,9 +210,9 @@ export default function ChannelModes() {
 
           <div className="mt-4 flex items-center justify-between border-t border-dashed border-zinc-200/80 pt-3">
             <span className="text-[11.5px] font-medium text-zinc-400">
-              Clears both sides at once
+              Long-lived · Clears anytime
             </span>
-            <ChannelLink href="#direct-messages" label="See live controls" />
+            <ChannelLink href="#direct-messages" label="Try live demo" />
           </div>
         </div>
 
@@ -229,9 +231,9 @@ export default function ChannelModes() {
           </div>
 
           <p className="mt-2 flex-1 text-[13.5px] leading-relaxed font-medium text-zinc-500">
-            Open a quick group chat with an optional password. Pick a 15m, 1h,
-            24h, or 7d timer upfront, and once time runs out, the whole chat
-            disappears.
+            Open a private password-locked room or list it in the open lobby so
+            anyone can join. Pick a 15m, 1h, 24h, or 7d timer upfront, and once
+            time runs out, the whole chat disappears.
           </p>
 
           <div className="mt-4 flex flex-wrap gap-1.5">

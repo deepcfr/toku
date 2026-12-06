@@ -6,10 +6,36 @@ import {
   verify,
 } from "@toku/crypto";
 import { ForbiddenError, UnauthorizedError } from "../lib/errors";
+import { signedAuthHeadersSchema } from "../schemas/shared";
 import { isUserBanned } from "../services/messageService";
 
 const MAX_AUTH_SKEW_MS = 60_000;
 const utf8 = new TextEncoder();
+
+export interface ParsedSignedHeaders {
+  pubHex: string;
+  timestamp: number;
+  sigHex: string;
+}
+
+/** Extracts and validates canonical x-toku-* authentication headers from a request. */
+export function parseSignedHeaders(req: {
+  header: (name: string) => string | undefined;
+}): ParsedSignedHeaders {
+  const parsed = signedAuthHeadersSchema.safeParse({
+    pubHex: req.header("x-toku-pub"),
+    timestamp: req.header("x-toku-ts"),
+    sigHex: req.header("x-toku-sig"),
+  });
+
+  if (!parsed.success) {
+    throw new UnauthorizedError(
+      "Missing or invalid x-toku-pub / x-toku-ts / x-toku-sig headers"
+    );
+  }
+
+  return parsed.data;
+}
 
 export interface SignedActionInput {
   identityPubHex: string;

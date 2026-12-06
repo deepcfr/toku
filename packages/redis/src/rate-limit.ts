@@ -18,6 +18,10 @@ export const RateLimitAction = {
   INVITE_SEND: "invite_send",
   INVITE_LIST: "invite_list",
   PUSH_SUBSCRIBE: "push_subscribe",
+  PRESENCE_HEARTBEAT: "presence_heartbeat",
+  PRESENCE_QUERY: "presence_query",
+  LOBBY_WRITE: "lobby_write",
+  LOBBY_MATCH: "lobby_match",
 } as const;
 
 export type RateLimitAction =

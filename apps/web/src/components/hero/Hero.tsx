@@ -40,7 +40,7 @@ export default function Hero() {
 
             <Button variant="outline" size="lg" className="h-10 gap-1.5 px-4">
               <HugeiconsIcon icon={InboxIcon} size={14} strokeWidth={2} />
-              <span className="tracking-tighter">Claim /ask link</span>
+              <span className="tracking-tighter">Claim inbox link</span>
             </Button>
           </div>
         </div>

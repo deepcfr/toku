@@ -221,13 +221,24 @@ function decodePing(reader: FrameReader): PresencePingMessage {
     "TRUNCATED_ROOM_TOKEN"
   );
   const from = reader.readString("TRUNCATED_FROM_LEN", "TRUNCATED_FROM");
+  let ghost: boolean | undefined;
+  if (reader.remaining > 0) {
+    ghost = reader.readUint8("TRUNCATED_GHOST") !== 0;
+  }
   reader.assertFinished();
 
-  return {
-    type: MessageType.PRESENCE_PING,
-    roomToken,
-    from,
-  };
+  return ghost === undefined
+    ? {
+        type: MessageType.PRESENCE_PING,
+        roomToken,
+        from,
+      }
+    : {
+        type: MessageType.PRESENCE_PING,
+        roomToken,
+        from,
+        ghost,
+      };
 }
 
 function decodeRoomState(reader: FrameReader): RoomStateMessage {

@@ -1,14 +1,13 @@
 import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
 import { RateLimitAction } from "@toku/redis";
-import { UnauthorizedError } from "../lib/errors";
+import { parseSignedHeaders } from "../lib/signedAuth";
 import { rateLimit } from "../middleware";
 import {
   claimPairingSchema,
   createPairingSchema,
   inviteIdParamsSchema,
   sendDirectInviteSchema,
-  signedAuthHeadersSchema,
 } from "../schemas/inviteSchema";
 import {
   ackDirectInvite,
@@ -18,24 +17,6 @@ import {
   sendDirectInvite,
 } from "../services/inviteService";
 import type { AppEnv } from "../types";
-
-function parseSignedHeaders(req: {
-  header: (name: string) => string | undefined;
-}) {
-  const parsed = signedAuthHeadersSchema.safeParse({
-    pubHex: req.header("x-toku-pub"),
-    timestamp: req.header("x-toku-ts"),
-    sigHex: req.header("x-toku-sig"),
-  });
-
-  if (!parsed.success) {
-    throw new UnauthorizedError(
-      "Missing or invalid x-toku-pub / x-toku-ts / x-toku-sig headers"
-    );
-  }
-
-  return parsed.data;
-}
 
 export const inviteRoutes = new Hono<AppEnv>()
   .post(

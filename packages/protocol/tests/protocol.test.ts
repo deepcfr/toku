@@ -119,6 +119,28 @@ describe("Protocol Encoding & Decoding", () => {
     expect(decoded.type).toBe(MessageType.PRESENCE_PING);
     expect(decoded.roomToken).toBe(msg.roomToken);
     expect(decoded.from).toBe(msg.from);
+    expect(decoded.ghost).toBeUndefined();
+  });
+
+  it("encodes and decodes PRESENCE_PING with ghost mode flag", () => {
+    const ghostOn: PresencePingMessage = {
+      type: MessageType.PRESENCE_PING,
+      roomToken: "room-ping-333",
+      from: "dave-presence",
+      ghost: true,
+    };
+    const ghostOff: PresencePingMessage = {
+      type: MessageType.PRESENCE_PING,
+      roomToken: "room-ping-333",
+      from: "dave-presence",
+      ghost: false,
+    };
+
+    const decodedOn = decode(encode(ghostOn)) as PresencePingMessage;
+    const decodedOff = decode(encode(ghostOff)) as PresencePingMessage;
+
+    expect(decodedOn.ghost).toBe(true);
+    expect(decodedOff.ghost).toBe(false);
   });
 
   it("encodes and decodes ROOM_STATE message", () => {

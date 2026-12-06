@@ -1,6 +1,7 @@
 import { bytesToHex, randomToken, sha256, timingSafeEqual } from "@toku/crypto";
 import type { RoomRow } from "@toku/db";
 import {
+  createLobbyStore,
   createRoomStore,
   type AddRoomMemberInput,
   type RoomMemberKey,
@@ -43,6 +44,7 @@ export interface PurgeRoomInput {
 
 // create the room store
 const roomStore = createRoomStore(redis.client);
+const lobbyStore = createLobbyStore(redis.client);
 
 // create room
 export async function createRoom(
@@ -227,7 +229,10 @@ export async function purgeRoom(input: PurgeRoomInput): Promise<void> {
     if (!isValid) throw new ForbiddenError("Invalid creator key");
   }
 
-  await roomStore.deleteRoom(input.token);
+  await Promise.all([
+    roomStore.deleteRoom(input.token),
+    lobbyStore.unpublishRoom(input.token),
+  ]);
   await db`
     DELETE FROM rooms WHERE token = ${input.token}
   `;
