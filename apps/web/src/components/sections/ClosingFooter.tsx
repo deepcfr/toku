@@ -1,10 +1,11 @@
 import GridCrosses from "@/components/layout/GridCrosses";
 import TokuLogo from "@/components/layout/TokuLogo";
-import { buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { CornerFrame } from "@/components/ui/corner-frame";
 import {
   ArrowRight02Icon,
   ArrowUpRight01Icon,
+  InboxIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
@@ -119,13 +120,11 @@ export default function ClosingFooter() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <a
-              href="#channels"
+            <Button
+              type="button"
+              size="lg"
               data-sound="open"
-              className={buttonVariants({
-                size: "lg",
-                className: "h-10 gap-1 px-4 [--raise-bg:var(--color-blue-600)]",
-              })}
+              className="h-10 gap-1 px-4 [--raise-bg:var(--color-blue-600)]"
             >
               <span className="tracking-tighter">Start a session</span>
               <HugeiconsIcon
@@ -133,19 +132,18 @@ export default function ClosingFooter() {
                 size={14}
                 strokeWidth={2}
               />
-            </a>
+            </Button>
 
-            <a
-              href="#inbox"
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
               data-sound="select"
-              className={buttonVariants({
-                variant: "outline",
-                size: "lg",
-                className: "h-10 gap-1.5 px-4",
-              })}
+              className="h-10 gap-1.5 px-4"
             >
+              <HugeiconsIcon icon={InboxIcon} size={14} strokeWidth={2} />
               <span className="tracking-tighter">Claim /ask link</span>
-            </a>
+            </Button>
           </div>
         </div>
 
