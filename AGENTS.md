@@ -11,7 +11,7 @@ Repository specification, architecture invariants, and operating guidelines for 
 - **Zero-Knowledge**: Servers and databases never see plaintext message contents or private keys. The backend strictly routes and stores encrypted binary payloads (ciphertext + AES-GCM auth tag + 12-byte IV).
 - **Identity Model**: No usernames, passwords, or emails. Users generate keys in browser memory and are identified strictly by their cryptographic `pubKeyHash` (derived from their public identity key).
 - **Custom Binary Wire Protocol**: All client WebSocket communication uses raw binary frames (`Uint8Array`) parsed via `DataView` with strict bounds checking. No JSON is transmitted over client WebSockets.
-- **Strict Ephemeral Lifespans**: Rooms and 1:1 DMs have fixed, non-extending lifespans (`15m`, `1h`, `24h`). Activity never extends session expiration. Per-message burn timers self-destruct locally and purge ciphertext from the relay; anonymous inbox payloads sweep automatically after read.
+- **Channel Lifespans (Rooms vs. 1:1 DMs)**: Ephemeral group rooms (`rm_`) have fixed, non-extending lifespans from 60 seconds up to 7 days (`15m`, `1h`, `24h`, `7d`). 1:1 Direct Messages (`dm_`) are long-lived (`expires_at = NULL`, no forced TTL) and persist until cleared via mutual instant Purge, while per-message burn timers self-destruct locally and purge ciphertext from the relay; anonymous inbox payloads sweep automatically after read.
 - **Core Technology Stack**: Bun runtime, Turborepo, Hono (REST API + `@hono/bun` WebSockets), Redis (ioredis), PostgreSQL (postgres.js), BullMQ.
 
 ---
@@ -129,7 +129,7 @@ Local dependencies run through Docker:
 
 ### Redis Transit & In-Memory State
 
-- **Atomic Room Creation & TTLs**: Room keys (`toku:room:<token>`, `toku:room:<token>:members`, `toku:room:<token>:keys`) are created atomically with `durationSeconds`. Joining or leaving fetches remaining TTL (`redis.ttl`) and restamps keys so room lifespans never extend.
+- **Atomic Room Creation & TTLs**: Group room keys (`toku:room:<token>`, `toku:room:<token>:members`, `toku:room:<token>:keys`) are created atomically with `durationSeconds` (60s to 7d = `604800s`). Long-lived 1:1 DMs (`isDm: true`) omit Redis TTL (`remainingSeconds === -1` -> `null`, `lifetime_seconds = "0"`). On join/leave (`addMember` / `removeMember`), `redis.ttl` checks reject `-2` (missing) and `0`, permit `-1` (persistent DM) without adding an expiration, and restamp positive TTLs so room lifespans never extend.
 - **Presence Leases**: Heartbeat leases (`toku:presence:<token>:<pubKeyHash>`) have a 20-second TTL renewed periodically with 7-second heartbeat pings.
 - **Offline Inbox Hash**: Undelivered messages for offline room members buffer in Redis Hash `toku:offline:<recipientHash>` under field `<roomToken>:<messageId>` with a 10-minute sliding TTL (`EXPIRE 600`).
 - **$O(1)$ Surgical Eviction**: Receiving a `DELIVERY_ACK` evicts the message from Redis using `HDEL toku:offline:<recipientHash> "<roomToken>:<messageId>"` without scanning.
@@ -207,34 +207,40 @@ This product is built end-to-end across frontend (`@toku/client`) and backend (`
    - **Shareable Question Cards**: Inbox owners compose clean answers and export crisp light-monochrome PNG cards (`9:16` Instagram Story and `4:5` social formats) client-side via Canvas/SVG-to-PNG, backed by dynamic `og:image` link previews.
 
 3. **1:1 Direct Messages (`dm_<token>`) & Ephemeral Mechanics**
-   - Private two-party encrypted sessions built over the `0xaa` binary WebSocket relay (`X25519` key agreement + `AES-GCM`).
+   - Long-lived two-party encrypted sessions (`expires_at = NULL`, persistent Redis keys without forced expiry) built over the `0xaa` binary WebSocket relay (`X25519` key agreement + `AES-GCM`).
    - **Safety Identicons**: Peers compare deterministic geometric key sigils side-by-side (`MiniIdenticon`).
    - **Per-Message Burn Timers**: SVG `stroke-dashoffset` countdown ring + smooth CSS dissolve/height collapse when expired, wiping plaintext from RAM and ciphertext from server.
    - **Hold/Tap-to-Reveal & Window Blackout**: Confidential messages blur until pressed/tapped (mobile-friendly) alongside client blur/focus blackout guards.
    - **Mutual Instant Purge**: Either participant can wipe both screens and server state immediately via `DELETE /v1/api/rooms/:token`.
 
-4. **Ephemeral Group Rooms (`rm_<token>`)**
-   - Multi-party rooms locked to non-extending fixed TTLs (`15m`, `1h`, `24h`) with optional passphrase gating (`PBKDF2`/`SHA-256` proof, `5 attempts/min` sliding rate limit).
-   - Hard expiry termination via WebSocket close code `4410` and automatic Redis expiry + PostgreSQL `ON DELETE CASCADE` cleanup.
+4. **Timed Group Rooms (`rm_<token>`)**
+   - Multi-party rooms locked to non-extending fixed TTLs from `60s` up to `7d` (`15m`, `1h`, `24h`, `7d`; `MAX_ROOM_DURATION_SECONDS = 604800`) with optional passphrase gating (`PBKDF2`/`SHA-256` proof, `5 attempts/min` sliding rate limit).
+   - Hard expiry termination via WebSocket close code `4410` and automatic Redis expiry + PostgreSQL `ON DELETE CASCADE` cleanup (`WHERE expires_at IS NOT NULL AND expires_at <= NOW()`).
 
-### Phased Post-Launch Capabilities (v2 to v3)
+### Core Product Build Queue (One-by-One Roadmap)
 
-- **Anonymous One-Time Dead-Drop Replies**: Throwaway sender keypair in `sessionStorage` + short-TTL one-time reply token so askers receive answers with no account.
-- **Expiring Voice Notes**: Encrypted `MediaRecorder` audio chunks playable once / within a short window via Web Audio API, then revoked from memory.
-- **Ephemeral Floating Reactions (`0x09`) & Typing Wave**: Pure WebSocket transient frames with zero DB or Redis persistence.
-- **Knock-to-Call & Push-to-Talk**: Ephemeral call state (`RINGING`, `ACCEPTED`, `DECLINED`, `TIMED_OUT` via Redis TTL) leaving zero call history, with live audio fingerprint tiles.
+1. **[Implemented] Extended Room TTLs (up to 7d) & Long-Lived 1:1 DMs**: `006_long_lived_dms.sql` (`expires_at` nullable + `is_dm`), `604800s` room cap in `@toku/api`, Redis persistent `-1` TTL guard in `@toku/redis`, nullable expiry catch-up filter in `messageService.ts` and `cleanerProcessor.ts`.
+2. **[Next] Seamless Cross-Device Sharing & Direct In-App Invites**:
+   - Store decryption/room secret in the URL `#fragment` (`trytoku.xyz/dm/dm_xxx#<secret>`) so servers never receive the secret and users do not copy-paste separate passwords across WhatsApp.
+   - Native Web Share API (`navigator.share`), in-browser QR code + short 5-minute pairing code for desktop-to-phone handoff, plus direct in-app encrypted invite envelopes sealed to a saved peer or `/ask/:handle` public key.
+3. **[Planned] App-Wide Zero-Knowledge Web Push (`VAPID` + `@toku/worker`)**:
+   - Browser Service Worker + Web Push subscriptions bound strictly to signed `pubKeyHash` (no emails/accounts), dispatched via `SEND_PUSH` BullMQ jobs.
+   - Push payloads carry opaque wake metadata (`{ type, channelToken }`, zero plaintext or sender identity); mobile Safari requires Add-to-Home-Screen (PWA) onboarding before `PushManager` subscription.
+4. **[Planned] Account-Free `/ask/:handle` Submission + Anonymous Push Replies**:
+   - Visitors send questions with zero signup; their browser silently generates a one-time `replyPubKey` pair in IndexedDB (`session`/local store) included inside the sealed question.
+   - Post-send 1-tap notification opt-in binds Web Push strictly to the throwaway `replyPubKeyHash` (plus a fallback receipt link for non-PWA browsers), letting inbox owners deliver encrypted replies via short-TTL dead-drops and push alerts without revealing identity on either side.
 
 ### Web Frontend (`apps/web`) Wireframe & App Routes
 
-- **Landing Page (`/`)**: Iterated section by section inside [HomePage.tsx](file:///Users/deep/Dev/toku/apps/web/src/pages/HomePage.tsx), with a fixed bottom [progressive-blur.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/ui/progressive-blur.tsx) viewport overlay (`88px`, stays visible through full-page scroll):
-  - `[0]` Navbar ([Navbar.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/layout/Navbar.tsx)): implemented.
+- **Landing Page (`/`)**: All 8 bands implemented inside [HomePage.tsx](file:///Users/deep/Dev/toku/apps/web/src/pages/HomePage.tsx) with a fixed bottom [progressive-blur.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/ui/progressive-blur.tsx) viewport overlay (`88px`, stays visible through full-page scroll):
+  - `[0]` Navbar ([Navbar.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/layout/Navbar.tsx) + [TokuLogo.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/layout/TokuLogo.tsx)): implemented.
   - `[1]` Hero ([Hero.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/hero/Hero.tsx) + [CipherLock.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/hero/cipher-lock/CipherLock.tsx) + animated `CornerFrame`): implemented. **Do not modify `CipherLock` SVG/isometric geometry.**
-  - `[2]` Three Channels Overview ([ChannelModes.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/sections/ChannelModes.tsx) + [Schematics.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/sections/channel-modes/Schematics.tsx)): implemented with user-friendly plain copy and interactive DM reveal + `15m / 1h / 24h` TTL switcher.
-  - `[3]` Spotlight A: Anonymous Inbox + Live Shareable Question Card Builder (`#inbox`): **next up**. Two-column framed band matching `ChannelModes` (`0.5px` dividers + `GridCrosses` + sharp `SchematicWell` + `CornerMarker` + `CornerFrame`), with sample question switcher, `9:16` Story vs `4:5` Feed format toggle, simulated Hashcash PoW + AES-GCM send state, and live monochrome PNG-style card preview (`trytoku.xyz/ask/snigdha`, `MiniIdenticon`).
-  - `[4]` Spotlight B: 1:1 DMs, Identicons, Burn Timers & Mutual Purge (`#direct-messages`): planned.
-  - `[5]` How It Works ([HowItWorks.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/sections/HowItWorks.tsx) with 3 isometric CAD rigs): implemented and preserved.
-  - `[6]` `0xaa` Binary Wire Inspector & Zero-Knowledge Trust Boundary: planned.
-  - `[7]` Closing CTA & Minimal Footer: planned.
+  - `[2]` Three Channels Overview ([ChannelModes.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/sections/ChannelModes.tsx) + [Schematics.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/sections/channel-modes/Schematics.tsx)): implemented with plain copy, interactive DM reveal, and `15m / 1h / 24h / 7d` TTL switcher.
+  - `[3]` Spotlight A: Anonymous Inbox + Live Shareable Question Card Builder ([InboxSpotlight.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/sections/InboxSpotlight.tsx)): implemented (`9:16` vs `4:5`, Hashcash PoW send simulation, Receipt & Minimal card themes).
+  - `[4]` Spotlight B: 1:1 DMs, Identicons, Burn Timers & Mutual Purge ([DirectMessagesSpotlight.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/sections/DirectMessagesSpotlight.tsx)): implemented.
+  - `[5]` How It Works ([HowItWorks.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/sections/HowItWorks.tsx) with 3 isometric CAD rigs): implemented.
+  - `[6]` `0xaa` Binary Wire Inspector & Zero-Knowledge Trust Boundary ([WireInspector.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/sections/WireInspector.tsx) + [smooth-tab.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/kokonutui/smooth-tab.tsx)): implemented.
+  - `[7]` Closing CTA & Minimal Footer ([ClosingFooter.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/sections/ClosingFooter.tsx) with single-cursor `trace` `CornerFrame` on `trytoku.xyz` and `deepcfr` signature): implemented.
 - **Product Routes (to wire after Landing Page)**:
   - `/dashboard`: Keypair identity manager, Create Room / 1:1 DM / Claim `/ask/:handle` controls, Join by token, recent active sessions, Inbox viewer & PNG Question Card exporter.
   - `/room/:token` & `/dm/:token`: Real-time WebSocket chat UI (`0xaa` binary frames), geometric identicons, burn rings, dissolve transitions, hold-to-reveal, and mutual `[Purge]`.

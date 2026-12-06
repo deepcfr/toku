@@ -16,14 +16,13 @@ export default function Hero() {
           </p>
 
           <h1 className="mt-4 text-[34px] leading-[1.16] font-semibold tracking-tighter text-zinc-950 md:text-[38px]">
-            <CornerFrame animate>Encrypted</CornerFrame> rooms, DMs, and inboxes
-            that expire on schedule.
+            <CornerFrame animate>Encrypted</CornerFrame> rooms, long-lived DMs,
+            and anonymous inboxes.
           </h1>
 
           <p className="mt-4 max-w-[40ch] text-[15px] leading-relaxed font-medium text-zinc-500/95">
-            No signup, no passwords. Start a timed group chat, a
-            self-destructing 1:1 DM, or an anonymous /ask link with shareable
-            story cards.
+            No signup, no passwords. Start a timed group chat, a persistent 1:1
+            DM with burning messages, or an anonymous /ask link.
           </p>
 
           <div className="mt-7 flex flex-wrap items-center gap-2">

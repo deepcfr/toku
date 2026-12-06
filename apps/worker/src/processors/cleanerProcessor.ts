@@ -9,10 +9,11 @@ export interface CleanupStats {
 }
 
 export async function processCleanup(): Promise<CleanupStats> {
-  // Cascade delete all expired rooms (also cascades room_messages & delivery_receipts)
+  // Cascade delete all expired rooms (preserves long-lived DMs where expires_at IS NULL)
   const expiredRooms = await db`
     DELETE FROM rooms
-    WHERE expires_at <= NOW()
+    WHERE expires_at IS NOT NULL
+      AND expires_at <= NOW()
     RETURNING token
   `;
 

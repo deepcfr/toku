@@ -529,7 +529,7 @@ export function DirectMessageSchematic() {
   );
 }
 
-const ROOM_TTL_OPTIONS = ["15m", "1h", "24h"] as const;
+const ROOM_TTL_OPTIONS = ["15m", "1h", "24h", "7d"] as const;
 type RoomTtl = (typeof ROOM_TTL_OPTIONS)[number];
 
 /** Group-room schematic with seat slots, passphrase badge, and interactive fixed TTL toggle. */

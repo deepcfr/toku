@@ -90,7 +90,7 @@ export async function fetchPendingFromDb(pubKeyHash: string) {
             ON r.token = dr.room_token
         WHERE dr.recipient_hash = ${pubKeyHash}
             AND dr.status = 'PENDING'
-            AND r.expires_at > NOW()
+            AND (r.expires_at IS NULL OR r.expires_at > NOW())
         ORDER BY m.message_id asc
     `;
 }

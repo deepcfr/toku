@@ -9,7 +9,8 @@ export type IncidentLabel =
 export interface RoomRow {
   token: string;
   created_at: Date;
-  expires_at: Date;
+  expires_at: Date | null;
+  is_dm: boolean;
 }
 
 // room_messages table

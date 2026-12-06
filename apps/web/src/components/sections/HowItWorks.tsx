@@ -287,9 +287,9 @@ const STEPS = [
     figure: <WireFigure />,
   },
   {
-    num: "03 / Fixed TTL",
-    title: "Strict expiration",
-    body: "Rooms and DMs lock to 15m, 1h, or 24h on creation. Activity never extends the clock, and expired state deletes at zero.",
+    num: "03 / Lifecycle",
+    title: "Timed rooms, persistent DMs",
+    body: "Group rooms lock from 15m up to 7d on creation and auto-delete at zero. 1:1 DMs stay open until cleared with mutual Purge.",
     figure: <ExpiryFigure />,
   },
 ] as const;

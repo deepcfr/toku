@@ -5,7 +5,7 @@
 - **Identity Model**: There are no usernames or emails. Every user is identified strictly by their cryptographic `pubKeyHash` (`recipientHash` / `identityHash`).
 - **End-to-End Encryption (E2EE)**: The server and database never see plaintext messages or private keys. The backend strictly routes and stores encrypted binary payloads (ciphertext with appended AES-GCM auth tag + 12-byte `iv`).
 - **Custom Binary Wire Protocol**: All WebSocket traffic uses raw `Uint8Array` frames parsed via `DataView` with strict bounds checking. No JSON is ever sent over client WebSockets.
-- **Ephemeral Rooms**: Rooms have strict, non-extending lifespans (e.g., 15m, 1h, 24h). Activity inside a room never extends its expiration deadline.
+- **Channel Lifecycles (Rooms vs. 1:1 DMs)**: Timed group rooms (`rm_`) have strict, non-extending lifespans from 60 seconds up to 7 days (`15m`, `1h`, `24h`, `7d`). Activity inside a room never extends its expiration deadline. 1:1 Direct Messages (`dm_`) are long-lived (`expires_at IS NULL`, no Redis expiration) until cleared via mutual Purge, while per-message burn timers self-destruct locally and purge ciphertext.
 
 ---
 
@@ -39,7 +39,7 @@ Stateless horizontally scaled WebSocket nodes.
 - `toku:room:<roomToken>` (**Hash**): Stores `created_at`, `member_count`, `password_hash`, and `lifetime_seconds`.
 - `toku:room:<roomToken>:members` (**Set**): Authoritative roster of active `pubKeyHash` members.
 - `toku:room:<roomToken>:keys` (**Hash**): Maps `pubKeyHash` $\rightarrow$ raw public key bytes for pairwise encryption.
-  - **Critical TTL Invariant**: All three room keys are created together in a `MULTI`/`EXEC` block with `durationSeconds`. On `addMember` or `removeMember`, the server fetches `const remainingTtl = await redis.ttl(roomKey)` and restamps all three keys with `remainingTtl` so sub-keys never become orphaned and room lifespans never extend.
+  - **Critical TTL Invariant**: For timed group rooms, all three keys are created together in a `MULTI`/`EXEC` block with `durationSeconds` (up to `604800s` = 7 days). For long-lived 1:1 DMs (`is_dm = "1"`, `lifetime_seconds = "0"`), Redis omits `EXPIRE` (`ttl === -1`). On `addMember` or `removeMember`, the server checks `const remainingTtl = await redis.ttl(roomKey)`: rejects `-2` (missing) or `0`, allows `-1` (persistent DM) without setting expiry, and restamps positive TTLs so room lifespans never extend.
 - `toku:presence:<roomToken>:<pubKeyHash>` (**String**): Short-lived heartbeat lease (`"1"`). Disappears automatically if the socket drops.
 - `toku:offline:<pubKeyHash>` (**Hash**): Short-term offline inbox (10-minute sliding TTL: `EXPIRE 600`).
   - **Field**: `"<roomToken>:<msgId>"`
@@ -53,8 +53,8 @@ Stateless horizontally scaled WebSocket nodes.
   - `TRACK_MESSAGE`: Inserts encrypted payload into `room_messages` and inserts `PENDING` rows into `delivery_receipts` for all recipients.
   - `MARK_DELIVERED`: Updates `delivery_receipts` row to `status = 'DELIVERED'` and sets `delivered_at = NOW()`.
   - `LOG_INCIDENT`: Asynchronously writes rate-limit or malformed frame violations to `security_incident_log`.
-  - `Scheduled Cron Sweep`: Runs periodically (e.g., hourly) executing `DELETE FROM rooms WHERE expires_at < NOW()`.
-- **Tier-2 Reconnect Fallback (Postgres Read)**: If a user stays offline longer than the 10-minute Redis TTL, the Redis Hash expires. When they reconnect, the server queries PostgreSQL using a partial index (`WHERE status = 'PENDING'`) joined with `room_messages` (filtering `WHERE r.expires_at > NOW()`), re-packs the ciphertext and iv into binary frames, and flushes them down the socket.
+  - `Scheduled Cron Sweep`: Runs periodically (e.g., hourly) executing `DELETE FROM rooms WHERE expires_at IS NOT NULL AND expires_at <= NOW()`.
+- **Tier-2 Reconnect Fallback (Postgres Read)**: If a user stays offline longer than the 10-minute Redis TTL, the Redis Hash expires. When they reconnect, the server queries PostgreSQL using a partial index (`WHERE status = 'PENDING'`) joined with `room_messages` (filtering `WHERE r.expires_at IS NULL OR r.expires_at > NOW()`), re-packs the ciphertext and iv into binary frames, and flushes them down the socket.
 
 ---
 
@@ -71,11 +71,12 @@ DO $$ BEGIN
   END IF;
 END $$;
 
--- 001: Master Room Lifetimer
+-- 001 & 006: Master Room Lifecycle & Long-Lived 1:1 DMs
 CREATE TABLE IF NOT EXISTS rooms (
   token TEXT PRIMARY KEY,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  expires_at TIMESTAMPTZ NOT NULL
+  expires_at TIMESTAMPTZ,
+  is_dm BOOLEAN NOT NULL DEFAULT FALSE
 );
 
 -- 002: Encrypted Payload Vault
@@ -135,7 +136,7 @@ CREATE INDEX IF NOT EXISTS idx_active_bans_expiry ON active_bans (expires_at);
 2. **Never use `LPUSH` or Redis Lists for the offline queue**: Keep it strictly as a Redis Hash keyed by `"<roomToken>:<msgId>"` bounded by the 600s TTL.
 3. **Never extend room TTLs on activity**: Always query `redis.ttl(roomKey)` before updating sub-keys (`membersKey`, `keyringKey`) so all keys expire at the exact same timestamp.
 4. **Never await Postgres writes inside WebSocket message handlers**: Only `active_bans` checks (on connect) and unread catch-up reads (on reconnect) run inline; all mutations go through BullMQ / background tasks.
-5. **Rely on `ON DELETE CASCADE` for room cleanup**: Expired rooms are filtered out in SQL queries via `expires_at > NOW()` and purged lazily by a cron job deleting from `rooms`.
+5. **Rely on `ON DELETE CASCADE` for room cleanup**: Expired timed rooms are filtered out in SQL queries via `(expires_at IS NULL OR expires_at > NOW())` and purged lazily by a cron job deleting `WHERE expires_at IS NOT NULL AND expires_at <= NOW()`, preserving long-lived 1:1 DMs (`expires_at IS NULL`) until mutual Purge.
 
 ---
 
@@ -264,7 +265,10 @@ Server 1 splits execution into three parallel paths:
    WHERE
      dr.recipient_hash = $1
      AND dr.status = 'PENDING'
-     AND r.expires_at > NOW()
+     AND (
+       r.expires_at IS NULL
+       OR r.expires_at > NOW()
+     )
    ORDER BY
      m.message_id ASC;
    ```
@@ -428,7 +432,32 @@ The BullMQ producer queue (`toku-worker`) is configured with production-grade re
 
 | Cron Job                 | Frequency                     | SQL Operation                                                                                                                                    | Purpose                                                                                                                |
 | :----------------------- | :---------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------- |
-| `CLEANUP_EXPIRED_ROOMS`  | Every 15 min (`*/15 * * * *`) | `DELETE FROM rooms WHERE expires_at < NOW();`                                                                                                    | Master room purge. Cascades via foreign keys to atomically wipe all child `room_messages` and `delivery_receipts`.     |
+| `CLEANUP_EXPIRED_ROOMS`  | Every 15 min (`*/15 * * * *`) | `DELETE FROM rooms WHERE expires_at IS NOT NULL AND expires_at <= NOW();`                                                                        | Master room purge. Preserves long-lived `dm_` rows (`expires_at IS NULL`) and cascades expired rooms to child tables.  |
 | `CLEANUP_EXPIRED_BANS`   | Hourly (`0 * * * *`)          | `DELETE FROM active_bans WHERE expires_at < NOW();`                                                                                              | Keeps the `active_bans` index shallow to maintain sub-millisecond query performance for inline connection gate checks. |
 | `CLEANUP_STALE_RECEIPTS` | Daily (`0 2 * * *`)           | `UPDATE delivery_receipts SET status = 'EXPIRED' WHERE status = 'PENDING' AND room_token IN (SELECT token FROM rooms WHERE expires_at < NOW());` | Closes out abandoned offline message receipts for rooms that have reached their absolute lifespan.                     |
 | `CLEANUP_INCIDENT_LOGS`  | Weekly (`0 3 * * 0`)          | `DELETE FROM security_incident_log WHERE occurred_at < NOW() - INTERVAL '7 days';`                                                               | Enforces zero-knowledge data retention by wiping security audit logs older than 7 days.                                |
+
+---
+
+## 7. Phased Feature Architecture Roadmap (One-by-One)
+
+1. **[Implemented] Extended Room Lifespans & Long-Lived 1:1 DMs**: `rooms.expires_at` is nullable with `is_dm BOOLEAN`. Group rooms (`rm_`) support `60s` to `7d` (`604800s`), while 1:1 DMs (`dm_`) persist without forced TTL (`ttl = -1` in Redis) until cleared with mutual `Purge`.
+2. **[Next] Zero-Knowledge Invite & Cross-Device Sharing**:
+   - **URL Fragment Carrying Secret**: Links carry verification/room keys inside `#<secret>` (`trytoku.xyz/dm/dm_xxx#<secret>`), which browsers never transmit over HTTP.
+   - **Device-Agnostic Handoff**: Native Web Share API (`navigator.share`) on mobile/macOS, scannable in-browser QR code + short-TTL 6-digit pairing drops, and encrypted in-app invite envelopes sealed directly to a saved peer public key or `/ask/:handle` identity.
+3. **[Planned] App-Wide Zero-Knowledge Web Push (`VAPID` + `@toku/worker`)**:
+   - Push subscriptions (`push_subscriptions`) bind strictly to signed `pubKeyHash` identities with zero accounts or plaintext payloads.
+   - `@toku/worker` sends opaque wake events (`{ type, channelToken }`); iOS Safari (`16.4+`) requires PWA Add-to-Home-Screen before subscribing.
+4. **[Planned] Account-Free `/ask/:handle` & Anonymous Push Replies**:
+   - Visitors submit questions without accounts while their browser silently generates a one-time X25519 `replyPubKey` in IndexedDB.
+   - Owners reply cleanly into short-TTL dead-drops (`toku:reply:<dropId>`) encrypted to `replyPubKey`, firing a wake push alert strictly to `replyPubKeyHash` (or bookmark receipt) without revealing either side's identity.
+
+```mermaid
+flowchart LR
+  Visitor["Visitor (/ask/:handle)"] -->|"Gen 1-time replyPubKey"| Seal["Seal question + replyPubKey"]
+  Seal -->|"Hashcash PoW + TLS"| InboxStore[("Redis Inbox Queue")]
+  InboxStore -->|"Fetch + auto-sweep"| Owner["Inbox Owner"]
+  Owner -->|"Encrypt reply to replyPubKey"| DeadDrop[("toku:reply:<dropId>")]
+  DeadDrop -->|"Enqueue SEND_PUSH"| Worker["@toku/worker (VAPID)"]
+  Worker -->|"Opaque wake ping"| Visitor
+```

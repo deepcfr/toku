@@ -38,7 +38,7 @@ const DM_SPECS: readonly SpecChip[] = [
 ];
 
 const ROOM_SPECS: readonly SpecChip[] = [
-  { icon: Clock01Icon, label: "15m / 1h / 24h" },
+  { icon: Clock01Icon, label: "15m to 7d" },
   { icon: Key01Icon, label: "Password lock" },
 ];
 
@@ -230,7 +230,7 @@ export default function ChannelModes() {
 
           <p className="mt-2 flex-1 text-[13.5px] leading-relaxed font-medium text-zinc-500">
             Open a quick group chat with an optional password. Pick a 15m, 1h,
-            or 24h timer upfront, and once time runs out, the whole chat
+            24h, or 7d timer upfront, and once time runs out, the whole chat
             disappears.
           </p>
 

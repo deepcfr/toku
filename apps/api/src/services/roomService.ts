@@ -14,15 +14,16 @@ import {
 } from "../lib/errors";
 import { redis } from "../redis";
 import type { CreateRoomBody } from "../schemas/roomSchema";
+import { MAX_ROOM_DURATION_SECONDS } from "../schemas/roomSchema";
 
 export interface PublicRoomMetadata {
   token: string;
   memberCount: number;
   maxParticipants: number;
-  remainingSeconds: number;
+  remainingSeconds: number | null;
   isDm: boolean;
   createdAt: number;
-  expiresAt: number;
+  expiresAt: number | null;
 }
 
 export interface CreateRoomResult extends PublicRoomMetadata {
@@ -51,7 +52,12 @@ export async function createRoom(
   const token = randomToken(isDm ? "dm_" : "rm_");
   const creatorKey = randomToken("cr_");
   const now = Date.now();
-  const expiresAt = now + input.durationSeconds * 1000;
+  // DMs stay open until explicitly purged; group rooms expire on a fixed schedule
+  const effectiveDuration = isDm
+    ? null
+    : (input.durationSeconds ?? MAX_ROOM_DURATION_SECONDS);
+  const expiresAt =
+    effectiveDuration === null ? null : now + effectiveDuration * 1000;
   const maxParticipants = isDm ? 2 : (input.maxParticipants ?? 16);
 
   // hash the creatorKey before storing into redis
@@ -61,16 +67,16 @@ export async function createRoom(
 
   // insert into db
   await db`
-    INSERT INTO rooms (token, created_at, expires_at)
-    VALUES (${token}, ${new Date(now)}, ${new Date(expiresAt)})
+    INSERT INTO rooms (token, created_at, expires_at, is_dm)
+    VALUES (${token}, ${new Date(now)}, ${expiresAt === null ? null : new Date(expiresAt)}, ${isDm})
   `;
 
-  // store in redis cache with ttl
+  // store in redis cache (with fixed TTL for rooms, or persistent for DMs)
   await roomStore.createRoom({
     roomToken: token,
     passwordHash: input.passwordHash,
     creatorKeyHash,
-    durationSeconds: input.durationSeconds,
+    durationSeconds: effectiveDuration,
     isDm,
     maxParticipants,
   });
@@ -80,7 +86,7 @@ export async function createRoom(
     creatorKey,
     memberCount: 0,
     maxParticipants,
-    remainingSeconds: input.durationSeconds,
+    remainingSeconds: effectiveDuration,
     isDm,
     createdAt: now,
     expiresAt,
@@ -96,7 +102,10 @@ export async function getRoomMetadata(
   const cached = await roomStore.getRoom(token);
 
   if (cached) {
-    const expiresAt = cached.createdAt + cached.lifetimeSeconds * 1000;
+    const expiresAt =
+      cached.lifetimeSeconds === null
+        ? null
+        : cached.createdAt + cached.lifetimeSeconds * 1000;
     return {
       token,
       memberCount: cached.memberCount,
@@ -109,19 +118,31 @@ export async function getRoomMetadata(
   }
 
   const [row] = await db<RoomRow[]>`
-    SELECT token, created_at, expires_at
+    SELECT token, created_at, expires_at, is_dm
     FROM rooms
     WHERE token = ${token}
   `;
 
   if (!row) throw new NotFoundError("Room not found");
 
+  const isDm = row.is_dm || token.startsWith("dm_");
+  if (row.expires_at === null) {
+    return {
+      token: row.token,
+      memberCount: 0,
+      maxParticipants: isDm ? 2 : 16,
+      remainingSeconds: null,
+      isDm,
+      createdAt: row.created_at.getTime(),
+      expiresAt: null,
+    };
+  }
+
   const now = Date.now();
   const expiresAt = row.expires_at.getTime();
   if (expiresAt <= now) throw new GoneError("Room has expired");
 
   const remainingSeconds = Math.max(0, Math.floor((expiresAt - now) / 1000));
-  const isDm = token.startsWith("dm_");
 
   return {
     token: row.token,

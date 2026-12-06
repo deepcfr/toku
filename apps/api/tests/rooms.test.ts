@@ -74,12 +74,35 @@ describe("Room HTTP API Lifecycle", () => {
       });
     });
 
-    it("creates a 1:1 DM room and strictly enforces 2 participants", async () => {
+    it("creates a 7-day group room (604800s) above the previous 24h ceiling", async () => {
+      const sevenDays = 7 * 24 * 60 * 60;
       const res = await testRequest("/v1/api/rooms", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          durationSeconds: 600,
+          durationSeconds: sevenDays,
+          passwordHash: "test_pw_hash_7d",
+          isDm: false,
+        }),
+      });
+
+      expect(res.status).toBe(201);
+      const json = await res.json();
+      expect(json.data.token).toStartWith("rm_");
+      expect(json.data.remainingSeconds).toBe(sevenDays);
+      expect(json.data.expiresAt).toBeGreaterThan(Date.now());
+
+      await app.request(`/v1/api/rooms/${json.data.token}`, {
+        method: "DELETE",
+        headers: { "x-creator-key": json.data.creatorKey },
+      });
+    });
+
+    it("creates a long-lived 1:1 DM room without forced expiration and enforces 2 participants", async () => {
+      const res = await testRequest("/v1/api/rooms", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
           passwordHash: "test_pw_hash_dm",
           isDm: true,
           maxParticipants: 10, // should be forced to 2
@@ -91,6 +114,16 @@ describe("Room HTTP API Lifecycle", () => {
       expect(json.data.token).toStartWith("dm_");
       expect(json.data.isDm).toBe(true);
       expect(json.data.maxParticipants).toBe(2);
+      expect(json.data.expiresAt).toBeNull();
+      expect(json.data.remainingSeconds).toBeNull();
+
+      const redisTtl = await redis.client.ttl(RedisKeys.room(json.data.token));
+      expect(redisTtl).toBe(-1);
+
+      const [pgRow] =
+        await db`SELECT token, expires_at, is_dm FROM rooms WHERE token = ${json.data.token}`;
+      expect(pgRow?.expires_at).toBeNull();
+      expect(pgRow?.is_dm).toBe(true);
 
       // cleanup
       await app.request(`/v1/api/rooms/${json.data.token}`, {

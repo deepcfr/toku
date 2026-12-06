@@ -6,7 +6,7 @@ export interface CreateRoomInput {
   roomToken: string;
   passwordHash: string;
   creatorKeyHash: string;
-  durationSeconds: number; // dynamic room TTL
+  durationSeconds: number | null; // null = long-lived DM without fixed expiry
   maxParticipants?: number;
   isDm?: boolean;
 }
@@ -25,10 +25,10 @@ export interface RoomMetadata {
   memberCount: number;
   passwordHash: string;
   creatorKeyHash: string;
-  lifetimeSeconds: number;
+  lifetimeSeconds: number | null;
   maxParticipants: number;
   isDm: boolean;
-  remainingSeconds: number;
+  remainingSeconds: number | null;
 }
 
 // Redis hash fields use snake_case by convention, it gives autocomplete for hSet/hGetAll
@@ -70,20 +70,20 @@ export function createRoomStore(redis: RedisClientType) {
       member_count: "0",
       password_hash: passwordHash,
       creator_key_hash: creatorKeyHash,
-      lifetime_seconds: String(durationSeconds),
+      lifetime_seconds:
+        durationSeconds === null ? "0" : String(durationSeconds),
       max_participants: String(capacity),
       is_dm: isDm ? "1" : "0",
     };
 
-    // use MULTI/EXEC for handling race condition
-    // synchronize TTL across all three keys to prevent orphaned memory leaks
-    await redis
-      .multi()
-      .hSet(roomKey, hash)
-      .expire(roomKey, durationSeconds)
-      .expire(membersKey, durationSeconds)
-      .expire(keyringKey, durationSeconds)
-      .exec();
+    // synchronize TTL across all three keys when bounded; omit expire for long-lived DMs
+    const tx = redis.multi().hSet(roomKey, hash);
+    if (durationSeconds !== null) {
+      tx.expire(roomKey, durationSeconds)
+        .expire(membersKey, durationSeconds)
+        .expire(keyringKey, durationSeconds);
+    }
+    await tx.exec();
   }
 
   // return room metadata — hGetAll returns Record<string,string> so we cast to RoomHashFields for suggestions
@@ -94,18 +94,23 @@ export function createRoomStore(redis: RedisClientType) {
       redis.ttl(roomKey),
     ]);
 
-    if (!data || Object.keys(data).length === 0 || remainingSeconds <= 0)
-      return null;
+    if (!data || Object.keys(data).length === 0) return null;
+
+    // -1 in Redis TTL means key exists with no expiration (long-lived DM)
+    const isPersistent = remainingSeconds === -1;
+    if (!isPersistent && remainingSeconds <= 0) return null;
+
+    const rawLifetime = Number(data.lifetime_seconds ?? 86400);
 
     return {
       createdAt: Number(data.created_at ?? 0),
       memberCount: Number(data.member_count ?? 0),
       passwordHash: data.password_hash ?? "",
       creatorKeyHash: data.creator_key_hash ?? "",
-      lifetimeSeconds: Number(data.lifetime_seconds ?? 86400),
+      lifetimeSeconds: rawLifetime <= 0 ? null : rawLifetime,
       maxParticipants: Number(data.max_participants ?? 16),
       isDm: data.is_dm === "1",
-      remainingSeconds,
+      remainingSeconds: isPersistent ? null : remainingSeconds,
     };
   }
 
@@ -124,21 +129,24 @@ export function createRoomStore(redis: RedisClientType) {
     const { roomKey, membersKey, keyringKey } = getKeys(roomToken);
 
     // check the exact remaining seconds left on the core room bucket
+    // -1 = long-lived DM without expiry; -2 = missing/expired
     const remainingTtl = await redis.ttl(roomKey);
 
-    // doesnt have an expiry or already dead
-    if (remainingTtl <= 0) return;
+    if (remainingTtl === -2 || remainingTtl === 0) return;
 
-    // atomically joins a member
-    await redis
+    const tx = redis
       .multi()
       .sAdd(membersKey, pubKeyHash)
       .hIncrBy(roomKey, "member_count", 1)
-      .hSet(keyringKey, pubKeyHash, publicKeyBytes)
-      .expire(roomKey, remainingTtl)
-      .expire(membersKey, remainingTtl)
-      .expire(keyringKey, remainingTtl)
-      .exec();
+      .hSet(keyringKey, pubKeyHash, publicKeyBytes);
+
+    if (remainingTtl > 0) {
+      tx.expire(roomKey, remainingTtl)
+        .expire(membersKey, remainingTtl)
+        .expire(keyringKey, remainingTtl);
+    }
+
+    await tx.exec();
   }
 
   // remove member atomically
@@ -146,17 +154,21 @@ export function createRoomStore(redis: RedisClientType) {
     const { roomKey, membersKey, keyringKey } = getKeys(roomToken);
 
     const remainingTtl = await redis.ttl(roomKey);
-    if (remainingTtl <= 0) return;
+    if (remainingTtl === -2 || remainingTtl === 0) return;
 
-    await redis
+    const tx = redis
       .multi()
       .sRem(membersKey, pubKeyHash)
       .hIncrBy(roomKey, "member_count", -1)
-      .hDel(keyringKey, pubKeyHash)
-      .expire(roomKey, remainingTtl)
-      .expire(membersKey, remainingTtl)
-      .expire(keyringKey, remainingTtl)
-      .exec();
+      .hDel(keyringKey, pubKeyHash);
+
+    if (remainingTtl > 0) {
+      tx.expire(roomKey, remainingTtl)
+        .expire(membersKey, remainingTtl)
+        .expire(keyringKey, remainingTtl);
+    }
+
+    await tx.exec();
   }
 
   // fast O(1) check
