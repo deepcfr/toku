@@ -18,10 +18,7 @@ export const serverEnv = createEnv({
     REDIS_URL: redisUrlSchema,
     WEB_ORIGIN: z.url().default("http://localhost:5173"),
     LOG_LEVEL: logLevelSchema,
-
-    // optional — for separate http/ws deploys only
-    // WS_PORT: z.coerce.number().int().positive().optional(),
-    // WS_ORIGIN: z.url().optional(),
+    VAPID_PUBLIC_KEY: z.string().min(1).optional(),
   },
   runtimeEnv: {
     NODE_ENV: process.env.NODE_ENV,
@@ -31,6 +28,7 @@ export const serverEnv = createEnv({
     REDIS_URL: process.env.REDIS_URL,
     WEB_ORIGIN: process.env.WEB_ORIGIN,
     LOG_LEVEL: process.env.LOG_LEVEL,
+    VAPID_PUBLIC_KEY: process.env.VAPID_PUBLIC_KEY,
   },
   emptyStringAsUndefined: true,
   skipValidation: process.env.SKIP_ENV_VALIDATION === "true",

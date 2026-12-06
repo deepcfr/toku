@@ -5,3 +5,4 @@ export * from "./rooms";
 export * from "./presence";
 export * from "./pubsub";
 export * from "./offline-queue";
+export * from "./invites";

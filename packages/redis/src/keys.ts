@@ -9,6 +9,9 @@ export const RedisKeys = {
   presence: (roomToken: string, pubKeyHash: string) =>
     `toku:presence:${roomToken}:${pubKeyHash}`,
   offlineQueue: (pubKeyHash: string) => `toku:offline:${pubKeyHash}`,
+  identity: (pubKeyHash: string) => `toku:identity:${pubKeyHash}`,
+  pairing: (lookupHash: string) => `toku:pairing:${lookupHash}`,
+  directInvites: (recipientHash: string) => `toku:invites:${recipientHash}`,
   rateLimit: (action: RateLimitAction, target: string) =>
     `toku:rl:${action}:${target}`,
   ban: (identityHash: string) => `toku:ban:${identityHash}`,

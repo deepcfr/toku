@@ -28,7 +28,7 @@ export function bytesToHex(bytes: Uint8Array): string {
 }
 
 // converts hex text into raw binary array
-export function hexToBytes(hex: string): Uint8Array {
+export function hexToBytes(hex: string): Uint8Array<ArrayBuffer> {
   if (hex.length % 2 !== 0) {
     throw new RangeError("hex string must have an even length");
   }
@@ -40,8 +40,8 @@ export function hexToBytes(hex: string): Uint8Array {
   return bytes;
 }
 
-// room identity
-export function randomToken(kind: "rm_" | "dm_" | "cr_"): string {
+// room and invite tokens
+export function randomToken(kind: "rm_" | "dm_" | "cr_" | "inv_"): string {
   const rawBytes = randomBytes(16); // -> 32-character hex string
   const hexString = bytesToHex(rawBytes);
   return `${kind}${hexString}`;

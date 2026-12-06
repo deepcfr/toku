@@ -12,6 +12,12 @@ export const RateLimitAction = {
   SEND_MESSAGE: "send_message",
   ROOM_CREATE: "room_create",
   VERIFY_PASSWORD: "verify_password",
+  IDENTITY_REGISTER: "identity_register",
+  PAIRING_CREATE: "pairing_create",
+  PAIRING_CLAIM: "pairing_claim",
+  INVITE_SEND: "invite_send",
+  INVITE_LIST: "invite_list",
+  PUSH_SUBSCRIBE: "push_subscribe",
 } as const;
 
 export type RateLimitAction =

@@ -1,6 +1,7 @@
 import type {
   MarkDeliveredJob,
   RoomMessageRow,
+  SendPushJob,
   TrackMessageJob,
   WorkerJob,
 } from "@toku/db";
@@ -15,7 +16,7 @@ import { db } from "../db";
 import { workerQueue } from "../queue";
 import { redis } from "../redis";
 
-export type { TrackMessageJob, MarkDeliveredJob, WorkerJob };
+export type { TrackMessageJob, MarkDeliveredJob, SendPushJob, WorkerJob };
 
 // initialize the stores
 const pubSubStore = createPubSubStore(redis.pub, redis.sub);
@@ -27,6 +28,11 @@ export async function pushTrackMessageJob(job: TrackMessageJob) {
 }
 
 export async function pushMarkDeliveredJob(job: MarkDeliveredJob) {
+  await workerQueue.add(job.type, job);
+}
+
+export async function pushSendPushJob(job: SendPushJob) {
+  if (job.recipientHashes.length === 0) return;
   await workerQueue.add(job.type, job);
 }
 

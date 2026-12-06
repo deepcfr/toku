@@ -15,6 +15,7 @@ import {
   queueOfflineMessage,
 } from "../services/messageService";
 import { isUserOnline } from "../services/presenceService";
+import { dispatchPushWake } from "../services/pushService";
 import { getRoomMembers, isRoomMember } from "../services/roomService";
 import { handlePresencePing } from "./presence";
 
@@ -65,10 +66,12 @@ async function handleChat(
     createdAt: Number(msg.timestamp),
   });
 
-  // route to offline queue for any members not currently connected
+  // route to offline queue + trigger opaque push alert for disconnected members
+  const offlineRecipients: string[] = [];
   for (const recipientHash of recipientHashes) {
     const online = await isUserOnline({ roomToken, pubKeyHash: recipientHash });
     if (!online) {
+      offlineRecipients.push(recipientHash);
       await queueOfflineMessage({
         pubKeyHash: recipientHash,
         roomToken,
@@ -76,6 +79,14 @@ async function handleChat(
         payload: rawBytes,
       });
     }
+  }
+
+  if (offlineRecipients.length > 0) {
+    await dispatchPushWake({
+      recipientHashes: offlineRecipients,
+      eventType: "CHAT_MESSAGE",
+      channelToken: roomToken,
+    });
   }
 
   // fan out untouched raw binary bytes to all servers listening to this room

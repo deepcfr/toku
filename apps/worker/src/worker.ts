@@ -6,6 +6,7 @@ import {
   processMarkDelivered,
   processTrackMessage,
 } from "./processors/messageProcessor";
+import { processSendPush } from "./processors/pushProcessor";
 import { WORKER_QUEUE_NAME, type WorkerJob } from "./types";
 
 export function createTokuWorker(
@@ -28,6 +29,9 @@ export function createTokuWorker(
           break;
         case "CLEANUP_EXPIRED":
           await processCleanup();
+          break;
+        case "SEND_PUSH":
+          await processSendPush(job.data);
           break;
         default:
           logger.warn({ jobData: job.data }, "Unknown background job type");

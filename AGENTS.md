@@ -132,6 +132,10 @@ Local dependencies run through Docker:
 - **Atomic Room Creation & TTLs**: Group room keys (`toku:room:<token>`, `toku:room:<token>:members`, `toku:room:<token>:keys`) are created atomically with `durationSeconds` (60s to 7d = `604800s`). Long-lived 1:1 DMs (`isDm: true`) omit Redis TTL (`remainingSeconds === -1` -> `null`, `lifetime_seconds = "0"`). On join/leave (`addMember` / `removeMember`), `redis.ttl` checks reject `-2` (missing) and `0`, permit `-1` (persistent DM) without adding an expiration, and restamp positive TTLs so room lifespans never extend.
 - **Presence Leases**: Heartbeat leases (`toku:presence:<token>:<pubKeyHash>`) have a 20-second TTL renewed periodically with 7-second heartbeat pings.
 - **Offline Inbox Hash**: Undelivered messages for offline room members buffer in Redis Hash `toku:offline:<recipientHash>` under field `<roomToken>:<messageId>` with a 10-minute sliding TTL (`EXPIRE 600`).
+- **Identity Directory & Cross-Device Invites**:
+  - Public key cards (`toku:identity:<pubKeyHash>`) store signed `Ed25519` + derived `X25519` public keys (`30d` TTL), verified via `Ed25519` signatures within a 60s window (`SignedAuthMessages`).
+  - Short-TTL 6-character pairing drops (`toku:pairing:<lookupHash>`) store client-encrypted invite payloads under a blind `SHA-256` lookup hash (`SET NX EX 300`, claimed and deleted atomically via `GETDEL`, rate-limited to `5/min` per IP).
+  - Direct in-app encrypted invites (`toku:invites:<recipientHash>`) buffer up to `50` X25519-sealed envelopes per peer (`7d` TTL) with $O(1)$ `HDEL` acknowledgement.
 - **$O(1)$ Surgical Eviction**: Receiving a `DELIVERY_ACK` evicts the message from Redis using `HDEL toku:offline:<recipientHash> "<roomToken>:<messageId>"` without scanning.
 - **Redis Pub/Sub Fanout**: Servers publish untouched `Uint8Array` frames to `toku:channel:<roomToken>` for live fanout to connected peer servers.
 - **In-Memory Registry**: Local WebSocket connections are tracked in an in-memory nested map (`Map<roomToken, Map<pubKeyHash, WSContext>>`) with lifecycle hooks in `apps/api/src/ws/registry.ts`.
@@ -143,6 +147,7 @@ Local dependencies run through Docker:
 - **Job Types**:
   - `TRACK_MESSAGE`: Asynchronously writes message metadata, ciphertext, and delivery receipt rows to PostgreSQL.
   - `MARK_DELIVERED`: Asynchronously marks delivery receipt timestamps in PostgreSQL.
+  - `SEND_PUSH`: Dispatches opaque zero-plaintext Web Push notifications (`VAPID` via `web-push`) and prunes expired `404`/`410` device endpoints from `push_subscriptions`.
 - **Retry & Resilience**: Configured with 3 attempts, exponential backoff, and 50% jitter (`delay: 1000`, `jitter: 0.5`, `removeOnComplete: true`, `removeOnFail: { count: 1000 }`).
 - **Graceful Shutdown**: All queues and workers register cleanup handlers (`closeQueue()`) wired to `SIGINT` and `SIGTERM`.
 
@@ -220,13 +225,15 @@ This product is built end-to-end across frontend (`@toku/client`) and backend (`
 ### Core Product Build Queue (One-by-One Roadmap)
 
 1. **[Implemented] Extended Room TTLs (up to 7d) & Long-Lived 1:1 DMs**: `006_long_lived_dms.sql` (`expires_at` nullable + `is_dm`), `604800s` room cap in `@toku/api`, Redis persistent `-1` TTL guard in `@toku/redis`, nullable expiry catch-up filter in `messageService.ts` and `cleanerProcessor.ts`.
-2. **[Next] Seamless Cross-Device Sharing & Direct In-App Invites**:
-   - Store decryption/room secret in the URL `#fragment` (`trytoku.xyz/dm/dm_xxx#<secret>`) so servers never receive the secret and users do not copy-paste separate passwords across WhatsApp.
-   - Native Web Share API (`navigator.share`), in-browser QR code + short 5-minute pairing code for desktop-to-phone handoff, plus direct in-app encrypted invite envelopes sealed to a saved peer or `/ask/:handle` public key.
-3. **[Planned] App-Wide Zero-Knowledge Web Push (`VAPID` + `@toku/worker`)**:
-   - Browser Service Worker + Web Push subscriptions bound strictly to signed `pubKeyHash` (no emails/accounts), dispatched via `SEND_PUSH` BullMQ jobs.
-   - Push payloads carry opaque wake metadata (`{ type, channelToken }`, zero plaintext or sender identity); mobile Safari requires Add-to-Home-Screen (PWA) onboarding before `PushManager` subscription.
-4. **[Planned] Account-Free `/ask/:handle` Submission + Anonymous Push Replies**:
+2. **[Implemented] Seamless Cross-Device Sharing & Direct In-App Invites**:
+   - **Zero-Knowledge `#fragment` & Native Share**: [share.ts](file:///Users/deep/Dev/toku/apps/web/src/lib/share.ts) encodes secrets in URL `#fragment` (never sent to servers) and invokes Web Share API (`navigator.share`) or clipboard fallback.
+   - **5-Min Single-Use Pairing Drops**: `@toku/crypto` ([envelope.ts](file:///Users/deep/Dev/toku/packages/crypto/src/envelope.ts)) generates 6-char codes, encrypts locally with HKDF + AES-GCM, and indexes drops under blind `lookupHash` (`POST /v1/api/invites/pairing`, atomic `GETDEL` claim at `POST /v1/api/invites/pairing/claim`, `5/min` rate limit).
+   - **In-App Encrypted Invite Relay**: Identity directory (`POST / GET /v1/api/identities`) + signed `X25519` sealed-envelope queue (`POST / GET / DELETE /v1/api/invites/direct` in [invites.ts](file:///Users/deep/Dev/toku/apps/api/src/routes/invites.ts)) let peers send room/DM invites directly inside `toku`.
+3. **[Implemented] App-Wide Zero-Knowledge Web Push (`VAPID` + `@toku/worker`)**:
+   - PostgreSQL `007_push_subscriptions.sql` stores device push endpoints bound strictly to signed `pubKeyHash` keys (no accounts/emails).
+   - API endpoints `/v1/api/push/vapid-public-key`, `POST /v1/api/push/subscribe`, and `DELETE /v1/api/push/subscribe` verify Ed25519 signatures and dispatch `SEND_PUSH` BullMQ wakeups when offline room/DM messages or direct in-app invites arrive.
+   - Worker processor [pushProcessor.ts](file:///Users/deep/Dev/toku/apps/worker/src/processors/pushProcessor.ts) sends strictly opaque `{ type, channelToken, ts }` wakeups via `web-push` and removes `404`/`410` endpoints automatically; frontend [sw.js](file:///Users/deep/Dev/toku/apps/web/public/sw.js), [manifest.webmanifest](file:///Users/deep/Dev/toku/apps/web/public/manifest.webmanifest), and [push.ts](file:///Users/deep/Dev/toku/apps/web/src/lib/push.ts) support desktop, Android, and iOS PWA Add-to-Home-Screen onboarding.
+4. **[Next] Account-Free `/ask/:handle` Submission + Anonymous Push Replies**:
    - Visitors send questions with zero signup; their browser silently generates a one-time `replyPubKey` pair in IndexedDB (`session`/local store) included inside the sealed question.
    - Post-send 1-tap notification opt-in binds Web Push strictly to the throwaway `replyPubKeyHash` (plus a fallback receipt link for non-PWA browsers), letting inbox owners deliver encrypted replies via short-TTL dead-drops and push alerts without revealing identity on either side.
 

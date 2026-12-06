@@ -1,13 +1,16 @@
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
+import { WebPushError } from "web-push";
 import { db } from "../src/db";
 import { processCleanup } from "../src/processors/cleanerProcessor";
 import {
   processMarkDelivered,
   processTrackMessage,
 } from "../src/processors/messageProcessor";
+import { processSendPush } from "../src/processors/pushProcessor";
 import {
   WORKER_QUEUE_NAME,
   type MarkDeliveredJob,
+  type SendPushJob,
   type TrackMessageJob,
 } from "../src/types";
 import { createTokuWorker } from "../src/worker";
@@ -205,6 +208,57 @@ describe("Worker Subsystem (@toku/worker)", () => {
       // Cleanup
       await db`DELETE FROM active_bans WHERE identity_hash = ${abusiveIdentity}`;
       await db`DELETE FROM security_incident_log WHERE identity_hash = ${abusiveIdentity}`;
+    });
+  });
+
+  describe("Zero-Knowledge Web Push Processor", () => {
+    it("delivers opaque wake payload and prunes 410 Gone endpoints automatically", async () => {
+      if (!isDbAvailable) return;
+
+      const pubKeyHash = `push_user_${Date.now()}`;
+      const liveEndpoint = `https://push.example.test/live/${Date.now()}`;
+      const staleEndpoint = `https://push.example.test/gone/${Date.now()}`;
+
+      await db`
+        INSERT INTO push_subscriptions (pub_key_hash, endpoint, p256dh, auth)
+        VALUES
+          (${pubKeyHash}, ${liveEndpoint}, 'live_p256dh_key_value', 'live_auth_key'),
+          (${pubKeyHash}, ${staleEndpoint}, 'stale_p256dh_key_value', 'stale_auth_key')
+      `;
+
+      const deliveredPayloads: { endpoint: string; payload: string }[] = [];
+      const job: SendPushJob = {
+        type: "SEND_PUSH",
+        recipientHashes: [pubKeyHash],
+        eventType: "CHAT_MESSAGE",
+        channelToken: "dm_test_token",
+      };
+
+      const stats = await processSendPush(job, async (sub, payload) => {
+        if (sub.endpoint === staleEndpoint) {
+          throw new WebPushError("Gone", 410, {}, "", sub.endpoint);
+        }
+        deliveredPayloads.push({
+          endpoint: sub.endpoint,
+          payload: String(payload),
+        });
+        return { statusCode: 201, body: "", headers: {} };
+      });
+
+      expect(stats.sent).toBe(1);
+      expect(stats.pruned).toBe(1);
+      expect(deliveredPayloads).toHaveLength(1);
+      expect(JSON.parse(deliveredPayloads[0]?.payload ?? "{}")).toMatchObject({
+        type: "CHAT_MESSAGE",
+        channelToken: "dm_test_token",
+      });
+
+      const remaining = await db`
+        SELECT endpoint FROM push_subscriptions WHERE pub_key_hash = ${pubKeyHash}
+      `;
+      expect(remaining.map(r => r.endpoint)).toEqual([liveEndpoint]);
+
+      await db`DELETE FROM push_subscriptions WHERE pub_key_hash = ${pubKeyHash}`;
     });
   });
 

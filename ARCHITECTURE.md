@@ -126,6 +126,20 @@ CREATE TABLE IF NOT EXISTS active_bans (
 );
 
 CREATE INDEX IF NOT EXISTS idx_active_bans_expiry ON active_bans (expires_at);
+
+-- 007: Zero-Knowledge Web Push Device Subscriptions
+CREATE TABLE IF NOT EXISTS push_subscriptions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  pub_key_hash TEXT NOT NULL,
+  endpoint TEXT NOT NULL UNIQUE,
+  p256dh TEXT NOT NULL,
+  auth TEXT NOT NULL,
+  user_agent TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_push_subscriptions_pub_key_hash ON push_subscriptions (pub_key_hash);
 ```
 
 ---
@@ -302,6 +316,7 @@ The BullMQ producer queue (`toku-worker`) is configured with production-grade re
 | **`TRACK_MESSAGE`**          | Event | `CHAT_MESSAGE` binary frame received & validated                       | `toku-worker`             | Atomically inserts ciphertext + IV into `room_messages`, then creates `PENDING` rows in `delivery_receipts` for all room recipients.                                               | `room_messages`, `delivery_receipts`           |
 | **`MARK_DELIVERED`**         | Event | `DELIVERY_ACK` binary frame received from recipient                    | `toku-worker`             | Updates receipt `status = 'DELIVERED'` and sets `delivered_at = NOW()`. If burn-after-read is enabled and all recipients ACKed, purges message from `room_messages`.               | `delivery_receipts`, `room_messages`           |
 | **`LOG_INCIDENT`**           | Event | Malformed frame, invalid magic byte, room spam, or rate limit exceeded | `toku-worker`             | Writes incident record to `security_incident_log`. If identity exceeds threshold ($\ge 5$ violations in 10m), auto-creates temporary ban in `active_bans` and sets Redis edge key. | `security_incident_log`, `active_bans`         |
+| **`SEND_PUSH`**              | Event | Offline room/DM chat packet or incoming direct invite / inbox alert    | `toku-worker`             | Sends opaque Web Push wake payload (`VAPID` via `web-push`) to recipient endpoints and prunes `404`/`410` expired rows.                                                            | `push_subscriptions`                           |
 | **`CLEANUP_EXPIRED_ROOMS`**  | Cron  | Every 15 minutes (`*/15 * * * *`)                                      | Worker Internal Scheduler | Deletes expired rooms (`WHERE expires_at < NOW()`). Relies on `ON DELETE CASCADE` to atomically purge all child messages and receipts.                                             | `rooms` (`room_messages`, `delivery_receipts`) |
 | **`CLEANUP_EXPIRED_BANS`**   | Cron  | Hourly (`0 * * * *`)                                                   | Worker Internal Scheduler | Prunes expired bans (`WHERE expires_at < NOW()`) to keep the table compact for microsecond inline index scans on socket connect.                                                   | `active_bans`                                  |
 | **`CLEANUP_STALE_RECEIPTS`** | Cron  | Daily (`0 2 * * *`)                                                    | Worker Internal Scheduler | Marks unclaimed offline receipts as `'EXPIRED'` if room reached absolute expiration deadline without delivery.                                                                     | `delivery_receipts`                            |
@@ -442,13 +457,15 @@ The BullMQ producer queue (`toku-worker`) is configured with production-grade re
 ## 7. Phased Feature Architecture Roadmap (One-by-One)
 
 1. **[Implemented] Extended Room Lifespans & Long-Lived 1:1 DMs**: `rooms.expires_at` is nullable with `is_dm BOOLEAN`. Group rooms (`rm_`) support `60s` to `7d` (`604800s`), while 1:1 DMs (`dm_`) persist without forced TTL (`ttl = -1` in Redis) until cleared with mutual `Purge`.
-2. **[Next] Zero-Knowledge Invite & Cross-Device Sharing**:
-   - **URL Fragment Carrying Secret**: Links carry verification/room keys inside `#<secret>` (`trytoku.xyz/dm/dm_xxx#<secret>`), which browsers never transmit over HTTP.
-   - **Device-Agnostic Handoff**: Native Web Share API (`navigator.share`) on mobile/macOS, scannable in-browser QR code + short-TTL 6-digit pairing drops, and encrypted in-app invite envelopes sealed directly to a saved peer public key or `/ask/:handle` identity.
-3. **[Planned] App-Wide Zero-Knowledge Web Push (`VAPID` + `@toku/worker`)**:
-   - Push subscriptions (`push_subscriptions`) bind strictly to signed `pubKeyHash` identities with zero accounts or plaintext payloads.
-   - `@toku/worker` sends opaque wake events (`{ type, channelToken }`); iOS Safari (`16.4+`) requires PWA Add-to-Home-Screen before subscribing.
-4. **[Planned] Account-Free `/ask/:handle` & Anonymous Push Replies**:
+2. **[Implemented] Zero-Knowledge Invite & Cross-Device Sharing**:
+   - **URL Fragment Carrying Secret**: Client helpers in `apps/web/src/lib/share.ts` place keys inside `#<secret>` (`trytoku.xyz/dm/dm_xxx#<secret>`), never sent over HTTP, paired with `navigator.share` / clipboard sharing.
+   - **Single-Use 6-Char Pairing Drops**: `@toku/crypto` derives blind `lookupHash = sha256("toku:pair:id:" + code)` and seals `{ token, isDm, secret }` locally; `POST /v1/api/invites/pairing` stores under `toku:pairing:<lookupHash>` (`NX EX 300`), and `POST /v1/api/invites/pairing/claim` (`5/min` rate limit) claims and destroys atomically via `GETDEL`.
+   - **Direct In-App Encrypted Invite Relay**: `POST /v1/api/identities` registers Ed25519 + X25519 cards (`toku:identity:<pubKeyHash>`, verified with 60s signed window). `POST / GET / DELETE /v1/api/invites/direct` routes ephemeral ECDH + HKDF + AES-GCM invite envelopes via `toku:invites:<recipientHash>` (`7d` TTL, max 50 pending, $O(1)$ `HDEL` ack).
+3. **[Implemented] App-Wide Zero-Knowledge Web Push (`VAPID` + `@toku/worker`)**:
+   - `push_subscriptions` (`007_push_subscriptions.sql`) stores device push endpoints bound strictly to signed `pubKeyHash` keys (`POST / DELETE /v1/api/push/subscribe`, `GET /v1/api/push/vapid-public-key`).
+   - WebSocket chat delivery (`ws/message.ts`) and direct in-app invites (`inviteService.ts`) dispatch `SEND_PUSH` BullMQ jobs carrying strictly opaque wake metadata (`{ eventType, channelToken }`, zero plaintext or sender identity).
+   - Worker processor `pushProcessor.ts` delivers notifications via `web-push` and automatically deletes `404`/`410` expired endpoints. Frontend `sw.js`, `manifest.webmanifest`, and `apps/web/src/lib/push.ts` handle Service Worker wakeups and iOS Safari PWA Home Screen checks.
+4. **[Next] Account-Free `/ask/:handle` & Anonymous Push Replies**:
    - Visitors submit questions without accounts while their browser silently generates a one-time X25519 `replyPubKey` in IndexedDB.
    - Owners reply cleanly into short-TTL dead-drops (`toku:reply:<dropId>`) encrypted to `replyPubKey`, firing a wake push alert strictly to `replyPubKeyHash` (or bookmark receipt) without revealing either side's identity.
 
@@ -461,3 +478,44 @@ flowchart LR
   DeadDrop -->|"Enqueue SEND_PUSH"| Worker["@toku/worker (VAPID)"]
   Worker -->|"Opaque wake ping"| Visitor
 ```
+
+---
+
+## 8. Plain-English Study Guide (How to Explain `toku`)
+
+If someone asks how `toku` works under the hood without storing passwords, leaking messages, or forcing signups, here is the simple breakdown of each mechanism:
+
+### 8.1 Your Identity Is Just a Math Key (No Accounts Needed)
+
+- Instead of signing up with an email and password, your browser creates a **keypair** locally (`Ed25519` for signing proof that a request came from you, and `X25519` derived from that same key for encrypting messages so only the receiver can unlock them).
+- Your public ID is simply the `SHA-256` fingerprint (`pubKeyHash`) of that key. Anyone can verify your signature or encrypt a note to you, while only your device holds the private half.
+
+### 8.2 Why Group Rooms Expire (Up to 7 Days) While 1:1 DMs Stay Open
+
+- **Group Rooms (`rm_`)** act like temporary conference rooms: when created, Redis starts a strict countdown (`60s` up to `7 days` / `604,800s`) and PostgreSQL records an `expires_at` deadline. When people join or leave, the server copies the _remaining_ countdown instead of resetting it, so the room dies right on schedule and `ON DELETE CASCADE` wipes every message and receipt automatically.
+- **1:1 Direct Messages (`dm_`)** work like an ongoing private line: Redis creates them **without an expiration clock** (`ttl = -1`), and PostgreSQL leaves `expires_at = NULL`, so the conversation survives restarts and weeks of inactivity. Individual messages can still have short **burn timers**, and clicking **Purge** deletes both screens immediately (`DELETE /v1/api/rooms/:token`).
+
+### 8.3 Sharing Links & Passwords Without WhatsApp
+
+`toku` gives users three clean ways to invite someone across Mac, Windows, iPhone, and Android without copying two separate things into another chat app:
+
+1. **`#fragment` Invite Links + Native Share (`buildShareUrl` / `shareInviteLink`)**:
+   - The URL looks like `trytoku.xyz/dm/dm_8f2a#<secret>`. Everything after `#` stays **strictly inside the browser** and is never included in HTTP requests to the server.
+   - Tapping Share triggers the phone or Mac's native share sheet (AirDrop, iMessage, Nearby Share) with one click.
+2. **6-Character Single-Use Pairing Codes (`sealPairingPayload` + `GETDEL`)**:
+   - Great when moving between your laptop and phone without opening any social app.
+   - Your laptop invents a code like `K7M-4P2`, hashes one version (`lookupHash`) to name a hidden mailbox on the server, and encrypts the room link + password locally with a second key derived from the code.
+   - The server **never sees the code or the room secret**. Your phone types `K7M-4P2`, looks up the mailbox via `POST /v1/api/invites/pairing/claim`, and Redis runs `GETDEL` to hand over the encrypted box and destroy it in the exact same step (5-minute limit, max 5 guesses/min per IP).
+3. **Direct In-App Encrypted Invites (`/v1/api/identities` + `/v1/api/invites/direct`)**:
+   - If you already know your friend's `toku` ID (`pubKeyHash`), your browser fetches their public encryption key card, locks `{ token, secret }` inside an encrypted envelope only they can unlock, and signs it so spoofing is blocked.
+   - The server drops the locked envelope in their Redis invite box (`toku:invites:<theirHash>`) and wakes them up via Web Push. When they open it, their browser unlocks the link and deletes the envelope in $O(1)$ (`HDEL`).
+
+### 8.4 Zero-Knowledge Web Push Notifications (`VAPID` + Worker)
+
+- Push notifications always travel through Apple (APNs) or Google (FCM) servers first. If `toku` sent message text or sender names inside a push notification, Apple and Google could read them.
+- **How `toku` prevents leaks**:
+  1. Your browser subscribes to push via our **Service Worker** (`/sw.js`) and signs the push endpoint URL with your `Ed25519` private key so nobody else can hijack or delete your alerts.
+  2. When a message arrives while you are offline (or someone sends you an in-app invite), the API server drops a lightweight `SEND_PUSH` task into BullMQ so live sockets never slow down.
+  3. `@toku/worker` sends an **empty "wake up" ping** (`{ type: "CHAT_MESSAGE", channelToken: "dm_..." }`, zero text, zero sender). Your device's Service Worker wakes up and shows `"New encrypted message"`; tapping it opens the chat where your browser decrypts locally.
+  4. If a browser token expires (`404` or `410 Gone` from Apple/Google), the worker deletes that dead row from PostgreSQL automatically.
+  5. **iOS Safari Note**: Apple only enables Web Push for web apps after tapping **"Add to Home Screen"** (installing the PWA via `manifest.webmanifest`). Desktop browsers and Android Chrome work right inside a normal tab.

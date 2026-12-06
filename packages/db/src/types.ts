@@ -51,6 +51,18 @@ export interface ActiveBanRow {
   expires_at: Date;
 }
 
+// push_subscriptions table
+export interface PushSubscriptionRow {
+  id: string;
+  pub_key_hash: string;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  user_agent: string | null;
+  created_at: Date;
+  updated_at: Date;
+}
+
 // Background queue contract shared between API producer and worker consumer
 export const WORKER_QUEUE_NAME = "toku-worker";
 
@@ -77,4 +89,15 @@ export interface CleanupJob {
   timestamp?: number;
 }
 
-export type WorkerJob = TrackMessageJob | MarkDeliveredJob | CleanupJob;
+export type PushEventType =
+  "CHAT_MESSAGE" | "DIRECT_INVITE" | "INBOX_MESSAGE" | "INBOX_REPLY";
+
+export interface SendPushJob {
+  type: "SEND_PUSH";
+  recipientHashes: string[];
+  eventType: PushEventType;
+  channelToken?: string;
+}
+
+export type WorkerJob =
+  TrackMessageJob | MarkDeliveredJob | CleanupJob | SendPushJob;

@@ -3,3 +3,4 @@ export * from "./compare";
 export * from "./kdf";
 export * from "./keys";
 export * from "./aead";
+export * from "./envelope";

@@ -1,0 +1,16 @@
+{
+  "name": "toku",
+  "short_name": "toku",
+  "description": "Zero-knowledge encrypted rooms, long-lived 1:1 DMs, and anonymous inboxes.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#2563eb",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 import { ed25519, x25519 } from "@noble/curves/ed25519.js";
 import { sha256 } from "./kdf";
-import { randomBytes } from "./random";
+import { bytesToHex, randomBytes } from "./random";
 
 const utf8 = new TextEncoder();
 
@@ -88,10 +88,24 @@ export function agree({
   return secret;
 }
 
+export function toAgreementPublic(
+  identityPub: Uint8Array<ArrayBuffer>
+): Uint8Array<ArrayBuffer> {
+  return narrow(ed25519.utils.toMontgomery(identityPub));
+}
+
 export async function publicKeyHash(
   xPub: Uint8Array<ArrayBuffer>
 ): Promise<Uint8Array<ArrayBuffer>> {
   return sha256(xPub);
+}
+
+/** Computes canonical 64-char hex pubKeyHash from an Ed25519 identity public key. */
+export async function computePubKeyHash(
+  identityPub: Uint8Array<ArrayBuffer>
+): Promise<string> {
+  const xPub = toAgreementPublic(identityPub);
+  return bytesToHex(await publicKeyHash(xPub));
 }
 
 // verifies the message integrity
@@ -104,7 +118,11 @@ export function sign({
 }
 
 export function verify({ identityPub, message, sig }: VerifyInput): boolean {
-  return ed25519.verify(sig, message, identityPub);
+  try {
+    return ed25519.verify(sig, message, identityPub);
+  } catch {
+    return false;
+  }
 }
 
 // offline message setup
