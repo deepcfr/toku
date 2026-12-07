@@ -1,5 +1,7 @@
 # Master System Architecture Specification: E2EE Real-Time Messaging Engine
 
+> Specialized subsystem documentation: [BACKEND.md](file:///Users/deep/Dev/toku/docs/BACKEND.md) · [FRONTEND.md](file:///Users/deep/Dev/toku/docs/FRONTEND.md) · [DESIGN.md](file:///Users/deep/Dev/toku/docs/DESIGN.md) · [SKILLS.md](file:///Users/deep/Dev/toku/docs/SKILLS.md) · [AGENTS.md](file:///Users/deep/Dev/toku/AGENTS.md)
+
 ## 1. Core Design Philosophy & Constraints
 
 - **Identity Model**: There are no usernames or emails. Every user is identified strictly by their cryptographic `pubKeyHash` (`recipientHash` / `identityHash`).

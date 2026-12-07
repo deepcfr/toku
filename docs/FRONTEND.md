@@ -1,0 +1,55 @@
+# Toku Frontend Architecture (`FRONTEND.md`)
+
+Frontend engineering guide for `@toku/client` ([apps/web](file:///Users/deep/Dev/toku/apps/web)).
+
+---
+
+## 1. Stack & Workspace Details
+
+- **Package Name:** `@toku/client` (filter Turbo/Bun commands with `--filter @toku/client`, not `@toku/web`).
+- **Core Libraries:** React 19, Vite 8, Tailwind CSS v4 (`@tailwindcss/vite`), `shadcn/ui` (`base-nova` / Base UI + HugeIcons), TanStack Query, React Router 7, Lenis smooth scroll, Hono RPC (`hc<ApiType>`).
+- **Dev & Preview Configuration ([vite.config.ts](file:///Users/deep/Dev/toku/apps/web/vite.config.ts)):**
+  - Dev server runs on port `5173`, preview server on port `4173`.
+  - Both proxy `/v1/api` (HTTP + WebSockets) to `http://localhost:3000` and allow `.trycloudflare.com` host headers for local sharing tunnels.
+
+---
+
+## 2. Client Library Modules (`apps/web/src/lib/`)
+
+| Module                                                                            | Purpose                                                                                                                                                                                                                                                |
+| :-------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [api.ts](file:///Users/deep/Dev/toku/apps/web/src/lib/api.ts)                     | Typed Hono RPC client (`hc<ApiType>("/")`) communicating with `@toku/api`.                                                                                                                                                                             |
+| [signed-client.ts](file:///Users/deep/Dev/toku/apps/web/src/lib/signed-client.ts) | Shared Ed25519 request-signing helper (`signIdentityAction`) generating `x-toku-pub` / `x-toku-ts` / `x-toku-sig` auth payloads, plus `createClientSecretAndHash`.                                                                                     |
+| [share.ts](file:///Users/deep/Dev/toku/apps/web/src/lib/share.ts)                 | Zero-knowledge `#fragment` URL builders (`buildShareUrl`), Web Share API (`navigator.share`) + clipboard fallback, 6-char pairing drops, and sealed X25519 direct invites.                                                                             |
+| [push.ts](file:///Users/deep/Dev/toku/apps/web/src/lib/push.ts)                   | Browser push capability detection (including iOS Safari `needsIosHomeScreen`), Service Worker registration (`/sw.js`), and signed `PushManager` subscribe/unsubscribe flows.                                                                           |
+| [dashboard.ts](file:///Users/deep/Dev/toku/apps/web/src/lib/dashboard.ts)         | Browser-local Dashboard continuity (`loadDashboardHistory`, `upsertDmPeerHistory`, `upsertSavedRoomHistory`, `reopenOrStartDmWithPeer`) keyed strictly by `pubKeyHash` in `localStorage`.                                                              |
+| [presence.ts](file:///Users/deep/Dev/toku/apps/web/src/lib/presence.ts)           | Global 20s presence heartbeat (`sendPresenceHeartbeat`, `clearPresence`), Ghost Mode preference persistence (`getGhostMode` / `setGhostMode`), Dashboard batch green-dot queries, and binary `0x06 PRESENCE_PING` encoder (`encodeRoomPresenceFrame`). |
+| [lobby.ts](file:///Users/deep/Dev/toku/apps/web/src/lib/lobby.ts)                 | Open Lobby client helpers (`fetchOpenLobby`, `setDiscoverableInLobby`, `startQuickDmMatch`, `cancelQuickDmMatch`, `publishRoomToLobby`, `unpublishRoomFromLobby`).                                                                                     |
+
+---
+
+## 3. PWA & Service Worker
+
+- [manifest.webmanifest](file:///Users/deep/Dev/toku/apps/web/public/manifest.webmanifest) & Apple Home Screen tags in [index.html](file:///Users/deep/Dev/toku/apps/web/index.html) enable standalone PWA installation required for iOS Safari Web Push.
+- [sw.js](file:///Users/deep/Dev/toku/apps/web/public/sw.js) receives strictly opaque `{ type, channelToken, ts }` push events, displays zero-plaintext alerts (`New encrypted message`, `New private invite`), and routes taps to `/dm/:token`, `/room/:token`, or `/dashboard`.
+
+---
+
+## 4. Landing Page & Product Routes
+
+### Implemented Landing Page Bands (`/` in [HomePage.tsx](file:///Users/deep/Dev/toku/apps/web/src/pages/HomePage.tsx))
+
+- `[0]` [Navbar.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/layout/Navbar.tsx) + [TokuLogo.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/layout/TokuLogo.tsx)
+- `[1]` [Hero.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/hero/Hero.tsx) + [CipherLock.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/hero/cipher-lock/CipherLock.tsx) (**do not modify `CipherLock` SVG/isometric geometry**)
+- `[2]` [ChannelModes.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/sections/ChannelModes.tsx) + [Schematics.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/sections/channel-modes/Schematics.tsx)
+- `[3]` [InboxSpotlight.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/sections/InboxSpotlight.tsx) (Hashcash simulation + client Canvas/SVG PNG card exporter in `card-export.ts`)
+- `[4]` [DirectMessagesSpotlight.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/sections/DirectMessagesSpotlight.tsx) (`Direct Link` / `Random 1:1` / `Open Pool` tabs, Ghost Mode toggle, burning drops, blackout, mutual purge)
+- `[5]` [HowItWorks.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/sections/HowItWorks.tsx)
+- `[6]` [WireInspector.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/sections/WireInspector.tsx)
+- `[7]` [ClosingFooter.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/sections/ClosingFooter.tsx) (button CTAs without anchor scroll-ups, single-cursor `CornerFrame` trace, `deepcfr` footer signature) + [progressive-blur.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/ui/progressive-blur.tsx)
+
+### Upcoming App Routes (To Wire in [App.tsx](file:///Users/deep/Dev/toku/apps/web/src/App.tsx))
+
+- `/dashboard`: Keypair manager, recent DMs & active rooms with green dots, Ghost Mode switch, Open Lobby browser & Random 1:1 Match launcher, `/ask/:handle` manager.
+- `/room/:token` & `/dm/:token`: Live `0xaa` binary WebSocket UI backed by `@toku/protocol` + `@toku/crypto`.
+- `/ask/:handle`: Account-free Hashcash submission + optional Web Push anonymous reply opt-in.

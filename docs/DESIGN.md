@@ -1,0 +1,46 @@
+# Toku Design System (`DESIGN.md`)
+
+Visual specification, layout geometry, typography, motion, and copywriting rules for `toku` (`trytoku.xyz`).
+
+---
+
+## 1. Visual Direction & Palette
+
+- **Aesthetic:** Light-mode-only editorial / developer-tool CAD canvas (`gofunc.xyz`-inspired framed white canvas with Swiss technical grid divisions and monoline schematics). Never add dark/ember themes, colorful background gradients, glassmorphism, or heavy drop shadows.
+- **Color Palette (Tailwind Zinc Monochrome):**
+  - Page Canvas: `#ffffff`
+  - Primary Ink: `#09090b` (`zinc-950`)
+  - Secondary Copy: `zinc-500` / `zinc-600`
+  - Subtle Surfaces: `zinc-50` / `zinc-100`
+  - Structural Hairlines: `0.5px` `zinc-300/50` and `1px` `zinc-200`
+  - Primary Action Accent: `#2563eb` (`blue-600`) and `#3074fe` for active highlights, selection frames, and primary CTAs (`[--raise-bg:var(--color-blue-600)]`)
+  - Secondary CTAs: Tactile raised white outline (`t-raise-outline`)
+  - Presence Status: Emerald (`emerald-500`) for active green dots; Zinc (`zinc-300`) for offline; dashed outline / muted zinc dot for Ghost Mode
+  - Destructive Accent: Red (`red-600`) reserved strictly for irreversible actions (`Purge`, burning timers, room wipes)
+
+---
+
+## 2. Typography
+
+- **`Inter` (`font-sans`):** All UI labels, headlines, body copy, chips, links, buttons, route/URL pills, and UI micro-labels. Never render lowercase prose or UI phrases in monospace.
+- **`IBM Plex Mono` (`font-mono uppercase`):** Reserved strictly for uppercase technical eyebrows, protocol tags, hex fingerprints, and wire specs (`tabular-nums` for countdowns/timers).
+- **`Departure Mono` (`font-departure`):** Used sparingly for geometric brand wordmarks (`trytoku.xyz`), eyebrow indices (`02 / 1:1 Direct Messages`), and compact hex code readouts (`Safety Code` single-line `whitespace-nowrap`).
+
+---
+
+## 3. Structural Grid & Schematic Primitives
+
+- **Page Column:** Centered framed column (`minmax(0, 48rem)` in [SiteLayout.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/layout/SiteLayout.tsx)) flanked by `1.5rem` diagonal `10px` pinstripe gutters on `md+`, segmented horizontally by `0.5px` hairlines (`border-zinc-300/50`) with `9x9` `+` intersection markers ([GridCrosses.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/layout/GridCrosses.tsx)).
+- **Isometric CAD Mechanics:** `45deg / 30deg` projection helpers in [iso-kit.ts](file:///Users/deep/Dev/toku/apps/web/src/components/iso/iso-kit.ts), crisp `1px` vector lines, subtle directional shading, single `blue-600` active highlights, and `IntersectionObserver`-gated animation loops.
+- **`CornerFrame` (`xs | sm | md`, `solid | dashed`):** Selection boxes with corner anchor squares in [corner-frame.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/ui/corner-frame.tsx), including Hero's single-cursor mount trace (`animate`).
+- **Architectural Schematic Wells:** Sharp corners (`rounded-none`), `12px` low-opacity dot grid ([schematic-well.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/ui/schematic-well.tsx)), `6x6` hollow corner outline squares, Bayer ordered-dither dissolve overlays ([dm-iso.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/sections/direct-messages/dm-iso.tsx)), and delicate `1px` geometric sigils ([Schematics.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/sections/channel-modes/Schematics.tsx)).
+- **Border Semantics:** Solid hairline borders denote verified/locked client state or exported PNG cards; dashed hairline borders denote transient, unrevealed, open-seat, or sealed-relay states.
+
+---
+
+## 4. Motion, Copy & Accessibility Rules
+
+- **Motion:** Calm chronologically sequenced loops (`~4s` to `5.2s`) plus crisp `150ms` to `200ms` tactile interaction curves. **Never pause hero or card ambient animations on hover** (mobile touch traps hover state). Disable ambient loops cleanly under `prefers-reduced-motion: reduce`.
+- **Tab Stages:** Equalize container height across interactive tab switches (`Direct Link` | `Random 1:1` | `Open Pool` share `h-[138px]`) so toggling modes causes zero vertical page shift.
+- **Copy & Tone:** Keep copy concise, direct, and grounded in relatable names (`Snigdha`, `Vutu`, `Deep`, `Manish`) rather than artificial placeholders. **Never use em-dashes** in UI copy or docs. Never claim "unbreakable" or "military grade", and attach `TODO` comments to unverified security claims.
+- **Accessibility:** Semantic landmarks, visible focus rings, AA contrast, decorative SVGs marked `aria-hidden="true"`, keyboard-accessible controls.

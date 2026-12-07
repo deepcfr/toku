@@ -172,6 +172,14 @@ When assisting or collaborating on this codebase, AI agents must adhere strictly
    - Avoid artificial comment banners (e.g., `// ==================`, `// --- STEP 1 ---`) and repetitive robotic prefixes.
 5. **Markdown File Links**:
    - Every referenced file must be linked using markdown links with the `file://` scheme and use file basenames for link text (e.g. `[AGENTS.md](file:///Users/deep/Dev/toku/AGENTS.md)`).
+6. **Separate Domain Documentation Maintenance**:
+   - Maintain dedicated Markdown files rather than dumping every change into one monolithic file:
+     - System design, trust boundary & plain-English study notes: [ARCHITECTURE.md](file:///Users/deep/Dev/toku/ARCHITECTURE.md)
+     - Backend API, worker, PostgreSQL, Redis & binary protocol: [BACKEND.md](file:///Users/deep/Dev/toku/docs/BACKEND.md)
+     - Frontend client libs, PWA, routing & landing modules: [FRONTEND.md](file:///Users/deep/Dev/toku/docs/FRONTEND.md)
+     - Visual design system, CAD primitives & copy rules: [DESIGN.md](file:///Users/deep/Dev/toku/docs/DESIGN.md)
+     - Installed agent skills directory: [SKILLS.md](file:///Users/deep/Dev/toku/docs/SKILLS.md)
+   - Whenever code, UI rules, architecture, or installed skills change, update the matching specialized `.md` file alongside `AGENTS.md`.
 
 ---
 
