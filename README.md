@@ -1,70 +1,96 @@
 # toku
 
-> **Temporary v1 README** — bare-bones on purpose. Updated and polished as the repo evolves.
+**Zero-knowledge, account-free private messaging.** Browser-local keys encrypt everything before it touches the wire, leaving servers with opaque ciphertexts, short-lived Redis leases, and zero plaintext access.
 
-Anonymous end-to-end-encrypted ephemeral chat. No signups, no accounts — a keypair generated in your browser is your identity. Rooms live on a countdown, messages self-destruct, and the server routes opaque bytes it can never read.
+![toku Zero-Knowledge E2EE Stack](./docs/assets/toku-stack.png)
 
-## Aim
+> Interactive HTML diagram: [`docs/assets/toku-stack.html`](./docs/assets/toku-stack.html)
 
-A polished, real-time E2EE chat product: DMs and password-protected rooms with forward secrecy, offline delivery, stealth mode, message self-destruction (burn-after-read), and ephemeral lifecycles — built in the open, one feature at a time.
+---
 
-## Structure
+## Core Channels & Capabilities
 
-Bun + Turborepo monorepo. Packages never import each other; `apps/*` compose them. Real-time transport is binary WebSocket frames (`[magic:1][type:1][payload]`), E2EE via X25519 + AES-256-GCM, Redis pub/sub bridging server instances, Postgres persisting receipts and bans.
+1. **Anonymous Public Inbox (`trytoku.xyz/ask/:handle`)** _(In progress)_
+   - Visitors submit questions without creating an account using Hashcash proof-of-work and browser-side sealed encryption.
+   - Owners export clean `9:16` Story and `4:5` Question Cards rendered directly on-device.
+2. **Long-Lived 1:1 Direct Messages (`dm_<token>`)**
+   - Persistent two-party E2EE rooms (`expires_at = NULL`, Redis `ttl = -1`) until explicitly cleared with mutual **Purge**.
+   - **Ways to connect:** `#fragment` invite URLs (never sent over HTTP), single-use 6-char pairing codes (`GETDEL`), signed X25519 direct invites, **Open Lobby** user pool, and **Random 1:1 Matchmaking** with identities kept secret.
+   - **Privacy controls:** Geometric key identicons, tap-to-reveal hidden messages, per-message burn countdowns, tab-blur blackout, and **Ghost Mode**.
+3. **Timed Group Rooms (`rm_<token>`)**
+   - Fixed, non-extending lifespans from `60s` up to `7 days` (`15m`, `1h`, `24h`, `7d`) with optional passphrase gating, open-lobby room listing, or private invite-only links.
+4. **Presence Leases & Zero-Knowledge Web Push**
+   - 20-second Redis leases power Dashboard green dots across DMs and rooms while hiding Ghost Mode sessions (`"ghost"` vs `"1"`).
+   - Opaque VAPID push wakeups (`{ type, channelToken }`, zero message text or sender identity) via `@toku/worker` and `/sw.js` across desktop, Android, and iOS Home Screen PWAs.
 
-```
-toku/
-├── apps/
-│   ├── server/          # @toku/server — Hono HTTP+WS (scaffold next)
-│   ├── worker/          # @toku/worker — BullMQ sweeps (planned)
-│   └── web/             # @toku/client — Vite React chat UI (planned)
-├── packages/
-│   ├── protocol/        # @toku/protocol — binary wire codec
-│   ├── crypto/          # @toku/crypto — shared primitives (server + browser)
-│   ├── redis/           # @toku/redis — rooms, presence, pub/sub, queues, rate limits
-│   ├── db/              # @toku/db — Postgres client, migrations, row types
-│   ├── env/             # @toku/env — zod-validated env per app
-│   ├── typescript-config/
-│   └── eslint-config/
-├── docker-compose.yaml  # postgres:16 + redis:7 (volumes persist data)
-└── bun.lock
-```
+---
 
-## What's done
+## Monorepo Topology
 
-| package          | status                                                                                                                                                             |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `@toku/protocol` | `encode`/`decode` for 8 frame types (`[magic:1][type:1][payload]`), `ProtocolError` with routable codes, byte-verified live                                        |
-| `@toku/crypto`   | CSPRNG + tokens, constant-time compare, `sha256`/`pbkdf2`/`hkdf`, X25519+Ed25519 identity keys, AES-GCM — RFC vectors green                                        |
-| `@toku/redis`    | room store (dynamic TTL), presence leases, pub/sub fan-out with receiver count, offline queue with ACK eviction, Lua sliding-window rate limiter — all live-tested |
-| `@toku/db`       | migration runner + 6 migrations (`rooms`, `room_messages`, `delivery_receipts`, `security_incident_log`, `active_bans`), typed row shapes                          |
-| `@toku/env`      | `server`/`worker`/`web` zod schemas, shared + per-app `.env.local`                                                                                                 |
+Built with **Bun** and **Turborepo**. Shared packages stay decoupled; applications in `apps/*` compose them.
 
-## V1 features (build order)
+| Workspace           | Package          | Role                                                                                                                    |
+| :------------------ | :--------------- | :---------------------------------------------------------------------------------------------------------------------- |
+| `apps/api`          | `@toku/api`      | Hono REST lifecycle (`/v1/api/*`) and Bun `@hono/bun` `0xaa` binary WebSocket gateway                                   |
+| `apps/worker`       | `@toku/worker`   | BullMQ job consumer (`TRACK_MESSAGE`, `MARK_DELIVERED`, `LOG_INCIDENT`, `SEND_PUSH`) and expiry sweepers                |
+| `apps/web`          | `@toku/client`   | Vite + React 19 + Tailwind CSS v4 frontend, Service Worker PWA, landing showcase, and client crypto/lobby libs          |
+| `packages/crypto`   | `@toku/crypto`   | WebCrypto `AES-256-GCM`, `Ed25519` signatures, `X25519` key agreement, `HKDF`, pairing codes, `SignedAuthMessages`      |
+| `packages/protocol` | `@toku/protocol` | Raw binary wire frame encoder/decoder (`0xaa` magic byte, `DataView` bounds checking, 8 opcodes)                        |
+| `packages/redis`    | `@toku/redis`    | Ephemeral room TTLs, `"1"`/`"ghost"` presence leases, `O(1)` offline queues, pairing drops, Open Lobby, Lua rate limits |
+| `packages/db`       | `@toku/db`       | PostgreSQL (`postgres.js`) driver, migrations (`000` to `007`), and typed `snake_case` query rows                       |
+| `packages/env`      | `@toku/env`      | Zod-validated runtime environment schemas for server, worker, and web                                                   |
 
-1. Zero-knowledge identity (browser keypair + IndexedDB, no signup)
-2. Shareable identity link (`toku.sh/u/handle` → public key)
-3. E2EE DMs
-4. E2EE rooms
-5. One-time invite links
-6. Stealth mode
-7. Message lifetime timers
-8. Burn after read (defined as after delivery/ACK)
-9. Message self-destruct animation
-10. Screenshot overlay (focus-loss based)
-11. Self-destructing rooms
+---
 
-## What's next
+## Local Development
 
-`apps/server` scaffold (`index.ts` + `ws/` gateway + `http/` routes), then rooms → messaging → guards, one branch + PR per unit.
-
-## Commands
+**Package manager:** Bun only (`bun@1.3.14`). Never use `npm`, `pnpm`, or `yarn`.
 
 ```bash
-bun install                  # install everything (Bun only, never npm)
-bun run dev                  # run all apps
-bun run check-types           # turbo typecheck across workspaces
-bun run format:check          # prettier check
-bun run db:migrate            # run pending Postgres migrations
-docker compose up -d postgres redis  # local infra
+# 1. Install workspace dependencies
+bun install
+
+# 2. Copy root environment template and adjust local secrets
+cp .env.example .env
+
+# 3. Start PostgreSQL 16 and Redis 7
+docker compose up -d postgres redis
+
+# 4. Run database migrations (000..007)
+bun run db:migrate
+
+# 5. Start all apps in development mode
+bun run dev
 ```
+
+### Verification Commands
+
+```bash
+bun run check-types   # TypeScript strict check across all workspaces
+bun run lint          # ESLint across worker, api, and web
+bun run format:check  # Prettier formatting + import sorting check
+bun run build         # Production bundles across workspaces
+bun run test          # Full test suite across crypto, protocol, worker, and api
+```
+
+---
+
+## Documentation Index
+
+- [ARCHITECTURE.md](./ARCHITECTURE.md): System design, trust boundary, roadmap, and Plain-English Study Guide
+- [AGENTS.md](./AGENTS.md): Repository engineering rules, invariants, and collaboration workflow
+- [docs/BACKEND.md](./docs/BACKEND.md): Wire protocol opcodes, PostgreSQL schema, Redis topology, REST/WS endpoints, and BullMQ jobs
+- [docs/FRONTEND.md](./docs/FRONTEND.md): Client libraries (`share.ts`, `push.ts`, `dashboard.ts`, `presence.ts`, `lobby.ts`), PWA setup, and routes
+- [docs/DESIGN.md](./docs/DESIGN.md): Light-monochrome CAD visual rules, typography, isometric geometry, and copy rules
+- [docs/SKILLS.md](./docs/SKILLS.md): Installed global Antigravity skills inventory
+
+---
+
+## Future Deployment Sketch (Target Architecture)
+
+When deploying `trytoku.xyz` later (after completing Step 5 `/ask/:handle` and interactive app routes):
+
+1. **DNS & Edge (`Cloudflare`):** Point `trytoku.xyz` and `api.trytoku.xyz` through Cloudflare Free DNS for automatic TLS, WebSocket pass-through, and DDoS mitigation.
+2. **Static Web (`@toku/client`):** Deploy `apps/web/dist` to Cloudflare Pages or Vercel (`trytoku.xyz`), keeping WebCrypto, `/sw.js`, and PNG exports zero-backend.
+3. **API + Worker + Databases:** Run `@toku/api`, `@toku/worker`, `PostgreSQL 16`, and `Redis 7` inside one Docker Compose stack on a single VPS (e.g. Hetzner / DigitalOcean with Caddy/Cloudflare Tunnel ingress) or managed Railway/Fly services so WebSocket latency to Redis stays sub-millisecond.
+4. **Secrets & Web Push:** Generate production `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` (`mailto:push@trytoku.xyz` via Cloudflare Email Routing) and configure `CORS_ORIGIN=https://trytoku.xyz`.
