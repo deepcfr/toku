@@ -4,15 +4,7 @@ Inventory of custom and installed skills available globally in `/Users/deep/.gem
 
 ---
 
-## 1. Diagramming & Architecture
-
-| Skill           | Focus                                                                                                                                                              | Source                   |
-| :-------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------- |
-| `stack-diagram` | Cloud/system architecture, infra topology, and tech-stack diagrams with real brand logos, grouped containers, and orthogonal connectors (HTML, PNG, or React/TSX). | `caru-ini/stack-diagram` |
-
----
-
-## 2. SVG Creation, Icons & Animation
+## 1. SVG Creation, Icons & Animation
 
 | Skill                                     | Focus                                                                                                            | Source                                       |
 | :---------------------------------------- | :--------------------------------------------------------------------------------------------------------------- | :------------------------------------------- |
@@ -30,7 +22,7 @@ Inventory of custom and installed skills available globally in `/Users/deep/.gem
 
 ---
 
-## 3. Web UI, Layout & Component Engineering
+## 2. Web UI, Layout & Component Engineering
 
 | Skill                   | Focus                                                                         | Source                           |
 | :---------------------- | :---------------------------------------------------------------------------- | :------------------------------- |
@@ -44,7 +36,7 @@ Inventory of custom and installed skills available globally in `/Users/deep/.gem
 
 ---
 
-## 4. T3 Code Orchestration, Engineering & Writing (`~/.agents/library/`)
+## 3. T3 Code Orchestration, Engineering & Writing (`~/.agents/library/`)
 
 Curated skills stored in `/Users/deep/.agents/library/` and managed via `/Users/deep/.local/bin/skills` (`skills list`, `skills add <name>`, `skills rm <name>`, `skills global add|rm <name>`). Project-linked skills mount into `.agents/skills/` and stay ignored via `.git/info/exclude`.
 
