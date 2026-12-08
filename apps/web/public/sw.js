@@ -31,9 +31,15 @@ self.addEventListener("push", event => {
   let targetUrl = "/dashboard";
 
   if (typeof payload.channelToken === "string" && payload.channelToken) {
-    targetUrl = payload.channelToken.startsWith("dm_")
-      ? `/dm/${payload.channelToken}`
-      : `/room/${payload.channelToken}`;
+    if (payload.type === "INBOX_MESSAGE") {
+      targetUrl = `/dashboard?inbox=${encodeURIComponent(payload.channelToken)}`;
+    } else if (payload.type === "INBOX_REPLY") {
+      targetUrl = `/ask/${encodeURIComponent(payload.channelToken)}`;
+    } else {
+      targetUrl = payload.channelToken.startsWith("dm_")
+        ? `/dm/${payload.channelToken}`
+        : `/room/${payload.channelToken}`;
+    }
   }
 
   event.waitUntil(

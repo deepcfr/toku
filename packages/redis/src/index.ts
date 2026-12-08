@@ -7,3 +7,4 @@ export * from "./pubsub";
 export * from "./offline-queue";
 export * from "./invites";
 export * from "./lobby";
+export * from "./inbox";

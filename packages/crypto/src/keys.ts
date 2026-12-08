@@ -61,6 +61,19 @@ export function generateIdentityKeypair(): IdentityKeypair {
   return { privateKey, publicKey };
 }
 
+/** Reconstructs an Ed25519 identity keypair from a stored 32-byte private key. */
+export function identityKeypairFromPrivate(
+  privateKey: Uint8Array<ArrayBuffer>
+): IdentityKeypair {
+  if (privateKey.length !== 32) {
+    throw new RangeError("Identity private key must be 32 bytes");
+  }
+  return {
+    privateKey: narrow(privateKey),
+    publicKey: narrow(ed25519.getPublicKey(privateKey)),
+  };
+}
+
 export function getAgreementKey(
   identityPriv: Uint8Array<ArrayBuffer>
 ): Uint8Array<ArrayBuffer> {

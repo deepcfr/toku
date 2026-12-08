@@ -25,6 +25,7 @@ Frontend engineering guide for `@toku/client` ([apps/web](file:///Users/deep/Dev
 | [dashboard.ts](file:///Users/deep/Dev/toku/apps/web/src/lib/dashboard.ts)         | Browser-local Dashboard continuity (`loadDashboardHistory`, `upsertDmPeerHistory`, `upsertSavedRoomHistory`, `reopenOrStartDmWithPeer`) keyed strictly by `pubKeyHash` in `localStorage`.                                                              |
 | [presence.ts](file:///Users/deep/Dev/toku/apps/web/src/lib/presence.ts)           | Global 20s presence heartbeat (`sendPresenceHeartbeat`, `clearPresence`), Ghost Mode preference persistence (`getGhostMode` / `setGhostMode`), Dashboard batch green-dot queries, and binary `0x06 PRESENCE_PING` encoder (`encodeRoomPresenceFrame`). |
 | [lobby.ts](file:///Users/deep/Dev/toku/apps/web/src/lib/lobby.ts)                 | Open Lobby client helpers (`fetchOpenLobby`, `setDiscoverableInLobby`, `startQuickDmMatch`, `cancelQuickDmMatch`, `publishRoomToLobby`, `unpublishRoomFromLobby`).                                                                                     |
+| [inbox.ts](file:///Users/deep/Dev/toku/apps/web/src/lib/inbox.ts)                 | Signed `@handle` claim/lookup/release, Hashcash + X25519 anonymous question submission, throwaway reply receipts (`#rk=` fragment + `localStorage`), `INBOX_REPLY` Web Push opt-in, and owner inbox/reply helpers.                                     |
 
 ---
 
@@ -52,4 +53,4 @@ Frontend engineering guide for `@toku/client` ([apps/web](file:///Users/deep/Dev
 
 - `/dashboard`: Keypair manager, recent DMs & active rooms with green dots, Ghost Mode switch, Open Lobby browser & Random 1:1 Match launcher, `/ask/:handle` manager.
 - `/room/:token` & `/dm/:token`: Live `0xaa` binary WebSocket UI backed by `@toku/protocol` + `@toku/crypto`.
-- `/ask/:handle`: Account-free Hashcash submission + optional Web Push anonymous reply opt-in.
+- `/ask/:handle` ([AskPage.tsx](file:///Users/deep/Dev/toku/apps/web/src/pages/AskPage.tsx)): **Wired in [App.tsx](file:///Users/deep/Dev/toku/apps/web/src/App.tsx)** with `KeyIdenticon` fingerprint, Hashcash PoW + X25519 submission, 1-tap anonymous push opt-in, `#rk=` receipt links, and reply dead-drop decryption.

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import {
   computePubKeyHash,
+  countLeadingZeroBits,
   derivePairingLookupHash,
   generateIdentityKeypair,
   generatePairingCode,
@@ -8,7 +9,9 @@ import {
   openPairingPayload,
   sealForIdentity,
   sealPairingPayload,
+  solveInboxPow,
   toAgreementPublic,
+  verifyInboxPow,
 } from "../src";
 
 const utf8 = new TextEncoder();
@@ -82,5 +85,52 @@ describe("@toku/crypto sealed envelope & pairing", () => {
     });
 
     expect(decode.decode(opened)).toBe(secretBlob);
+  });
+
+  it("solves and verifies inbox Hashcash PoW bound to challenge, handle, and ciphertext", async () => {
+    const challengeId = "pow_test_1234";
+    const handle = "snigdha";
+    const ciphertextHex = "deadbeefcafebabe0123456789abcdef";
+    const difficultyBits = 12;
+
+    const solved = await solveInboxPow({
+      challengeId,
+      handle,
+      ciphertextHex,
+      difficultyBits,
+    });
+
+    expect(
+      await verifyInboxPow({
+        challengeId,
+        handle: "SNIGDHA",
+        ciphertextHex,
+        nonce: solved.nonce,
+        difficultyBits,
+      })
+    ).toBe(true);
+
+    // Changing ciphertext or handle must invalidate the nonce
+    expect(
+      await verifyInboxPow({
+        challengeId,
+        handle: "vutu",
+        ciphertextHex,
+        nonce: solved.nonce,
+        difficultyBits,
+      })
+    ).toBe(false);
+    expect(
+      await verifyInboxPow({
+        challengeId,
+        handle,
+        ciphertextHex: `${ciphertextHex}00`,
+        nonce: solved.nonce,
+        difficultyBits,
+      })
+    ).toBe(false);
+
+    expect(countLeadingZeroBits(new Uint8Array([0x00, 0x0f, 0xff]))).toBe(12);
+    expect(countLeadingZeroBits(new Uint8Array([0x00, 0x10]))).toBe(11);
   });
 });

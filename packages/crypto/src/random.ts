@@ -40,8 +40,10 @@ export function hexToBytes(hex: string): Uint8Array<ArrayBuffer> {
   return bytes;
 }
 
-// room and invite tokens
-export function randomToken(kind: "rm_" | "dm_" | "cr_" | "inv_"): string {
+// room, invite, and inbox tokens
+export function randomToken(
+  kind: "rm_" | "dm_" | "cr_" | "inv_" | "pow_" | "q_" | "rep_"
+): string {
   const rawBytes = randomBytes(16); // -> 32-character hex string
   const hexString = bytesToHex(rawBytes);
   return `${kind}${hexString}`;

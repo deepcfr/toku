@@ -211,4 +211,36 @@ export const SignedAuthMessages = {
     roomToken: string,
     timestamp: number
   ) => `toku:lobby:room:unpublish:${pubKeyHash}:${roomToken}:${timestamp}`,
+  claimHandle: (pubKeyHash: string, handle: string, timestamp: number) =>
+    `toku:handle:claim:${pubKeyHash}:${handle}:${timestamp}`,
+  releaseHandle: (pubKeyHash: string, handle: string, timestamp: number) =>
+    `toku:handle:release:${pubKeyHash}:${handle}:${timestamp}`,
+  listInboxQuestions: (pubKeyHash: string, handle: string, timestamp: number) =>
+    `toku:inbox:list:${pubKeyHash}:${handle}:${timestamp}`,
+  ackInboxQuestions: (pubKeyHash: string, handle: string, timestamp: number) =>
+    `toku:inbox:ack:${pubKeyHash}:${handle}:${timestamp}`,
+  blockInboxSender: (
+    pubKeyHash: string,
+    handle: string,
+    senderTag: string,
+    timestamp: number
+  ) => `toku:inbox:block:${pubKeyHash}:${handle}:${senderTag}:${timestamp}`,
+  unblockInboxSender: (
+    pubKeyHash: string,
+    handle: string,
+    senderTag: string,
+    timestamp: number
+  ) => `toku:inbox:unblock:${pubKeyHash}:${handle}:${senderTag}:${timestamp}`,
+  sendInboxReply: (
+    pubKeyHash: string,
+    handle: string,
+    recipientHash: string,
+    ciphertextHex: string,
+    timestamp: number
+  ) =>
+    `toku:inbox:reply:${pubKeyHash}:${handle}:${recipientHash}:${ciphertextHex}:${timestamp}`,
+  readInboxReplies: (replyPubKeyHash: string, timestamp: number) =>
+    `toku:inbox:reply:read:${replyPubKeyHash}:${timestamp}`,
+  ackInboxReplies: (replyPubKeyHash: string, timestamp: number) =>
+    `toku:inbox:reply:ack:${replyPubKeyHash}:${timestamp}`,
 } as const;

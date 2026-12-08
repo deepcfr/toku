@@ -4,3 +4,4 @@ export * from "./kdf";
 export * from "./keys";
 export * from "./aead";
 export * from "./envelope";
+export * from "./hashcash";

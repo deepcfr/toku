@@ -8,8 +8,10 @@ import {
   requestLogger,
 } from "./middleware";
 import {
+  handleRoutes,
   healthRoutes,
   identityRoutes,
+  inboxRoutes,
   inviteRoutes,
   lobbyRoutes,
   presenceRoutes,
@@ -37,7 +39,9 @@ export const apiRoutes = app
   .route("/invites", inviteRoutes)
   .route("/push", pushRoutes)
   .route("/presence", presenceRoutes)
-  .route("/lobby", lobbyRoutes);
+  .route("/lobby", lobbyRoutes)
+  .route("/handles", handleRoutes)
+  .route("/inbox", inboxRoutes);
 
 // global error handler
 app.onError(errorHandler);

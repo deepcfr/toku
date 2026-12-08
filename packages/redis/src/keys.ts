@@ -13,6 +13,13 @@ export const RedisKeys = {
   identity: (pubKeyHash: string) => `toku:identity:${pubKeyHash}`,
   pairing: (lookupHash: string) => `toku:pairing:${lookupHash}`,
   directInvites: (recipientHash: string) => `toku:invites:${recipientHash}`,
+  handle: (handle: string) => `toku:handle:${handle}`,
+  identityHandle: (pubKeyHash: string) => `toku:identity-handle:${pubKeyHash}`,
+  inboxChallenge: (challengeId: string) => `toku:pow:${challengeId}`,
+  inboxMessages: (handle: string) => `toku:inbox:${handle}`,
+  inboxBlocked: (handle: string) => `toku:blocked:${handle}`,
+  inboxReplies: (replyPubKeyHash: string) =>
+    `toku:inbox-reply:${replyPubKeyHash}`,
   lobbyPeers: () => "toku:lobby:peers",
   lobbyPeer: (pubKeyHash: string) => `toku:lobby:peer:${pubKeyHash}`,
   lobbyMatchQueue: () => "toku:lobby:match",

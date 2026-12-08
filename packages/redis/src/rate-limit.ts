@@ -22,6 +22,12 @@ export const RateLimitAction = {
   PRESENCE_QUERY: "presence_query",
   LOBBY_WRITE: "lobby_write",
   LOBBY_MATCH: "lobby_match",
+  HANDLE_CLAIM: "handle_claim",
+  INBOX_CHALLENGE: "inbox_challenge",
+  INBOX_SUBMIT_IP: "inbox_submit_ip",
+  INBOX_SUBMIT_HANDLE: "inbox_submit_handle",
+  INBOX_OWNER: "inbox_owner",
+  INBOX_REPLY: "inbox_reply",
 } as const;
 
 export type RateLimitAction =

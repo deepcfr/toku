@@ -6,7 +6,7 @@ Detailed reference for `@toku/api`, `@toku/worker`, `@toku/crypto`, `@toku/proto
 
 ## 1. Shared Core Packages
 
-- **`@toku/crypto` ([packages/crypto](file:///Users/deep/Dev/toku/packages/crypto)):** WebCrypto `AES-256-GCM` AEAD, `Ed25519` signing, derived `X25519` key agreement (`sealForIdentity`, `openForIdentity`), `HKDF`, `SHA-256`, 6-char blind pairing wrapping (`sealPairingPayload`, `openPairingPayload`), and canonical `SignedAuthMessages`.
+- **`@toku/crypto` ([packages/crypto](file:///Users/deep/Dev/toku/packages/crypto)):** WebCrypto `AES-256-GCM` AEAD, `Ed25519` signing, derived `X25519` key agreement (`sealForIdentity`, `openForIdentity`), `HKDF`, `SHA-256`, 6-char blind pairing wrapping (`sealPairingPayload`, `openPairingPayload`), WebCrypto Hashcash PoW ([hashcash.ts](file:///Users/deep/Dev/toku/packages/crypto/src/hashcash.ts)), and canonical `SignedAuthMessages`.
 - **`@toku/protocol` ([packages/protocol](file:///Users/deep/Dev/toku/packages/protocol)):** Zero-JSON raw binary WebSocket frames prefixed with magic byte `0xaa` (`PROTOCOL_MAGIC_BYTE`), parsed strictly via `FrameReader` / `DataView`.
   - Opcodes: `0x01 JOIN_ROOM`, `0x02 LEAVE_ROOM`, `0x03 CHAT_MESSAGE`, `0x04 KEY_EXCHANGE`, `0x05 DELIVERY_ACK`, `0x06 PRESENCE_PING` (supports optional trailing 1-byte `ghost` flag), `0x07 ROOM_STATE`, `0x08 ERROR`.
 - **`@toku/db` ([packages/db](file:///Users/deep/Dev/toku/packages/db)):** PostgreSQL via `postgres.js` (`camelCase` auto-transform disabled; pure `snake_case` columns; message ID column is always `message_id`).
@@ -36,6 +36,9 @@ Mounted under `/v1/api` in [app.ts](file:///Users/deep/Dev/toku/apps/api/src/app
   - Signed `PUT / DELETE /heartbeat` for Dashboard active leases & Ghost Mode; batched `POST /query` returning non-ghost green-dot status for peer hashes & active room counts.
 - **`/lobby` ([lobby.ts](file:///Users/deep/Dev/toku/apps/api/src/routes/lobby.ts)):**
   - `GET /` (active discoverable peers & open rooms), signed `PUT /presence`, signed `POST / DELETE /match` (1:1 random match with optional `topic`), signed `POST / DELETE /rooms`.
+- **`/handles` & `/inbox` ([handles.ts](file:///Users/deep/Dev/toku/apps/api/src/routes/handles.ts), [inbox.ts](file:///Users/deep/Dev/toku/apps/api/src/routes/inbox.ts)):**
+  - Atomic signed `@handle` claim/rename/lookup/release (`PUT /`, `GET /:handle`, `GET /by-identity/:pubKeyHash`, `DELETE /:handle`) in [inbox.ts](file:///Users/deep/Dev/toku/packages/redis/src/inbox.ts).
+  - Account-free `GET /:handle/challenge` + `POST /:handle/questions` (single-use Hashcash PoW, compound IP + handle rate limits, per-handle salted `senderTag` blocklist, `INBOX_MESSAGE` wake), signed owner read/sweep/ack/block, `POST /:handle/reply` (`24h` sealed dead-drop + `INBOX_REPLY` wake), and signed throwaway-key `GET/POST /replies/:replyPubKeyHash`.
 
 ---
 
@@ -50,6 +53,6 @@ BullMQ queue `toku-worker` (3 attempts, exponential backoff + jitter, graceful `
 
 ---
 
-## 4. Next Backend Milestone (Step 5)
+## 4. Implemented Step 5 Milestone
 
-- Account-free `/ask/:handle` submissions (`Hashcash` PoW verification, compound IP + handle rate limits, blocklists, auto-sweep on owner read), signed unique `@handle` lookup (supporting both `/ask/:handle` and `@handle` DM lookup), and short-TTL encrypted reply dead-drops triggering anonymous `INBOX_REPLY` VAPID wakeups.
+- Account-free `/ask/:handle` submissions (`Hashcash` PoW verification in [hashcash.ts](file:///Users/deep/Dev/toku/packages/crypto/src/hashcash.ts), compound IP + handle rate limits, per-handle salted `senderTag` blocklists, auto-sweep on owner read), signed unique `@handle` lookup (supporting both `/ask/:handle` and `@handle` DM lookup), and short-TTL encrypted reply dead-drops triggering anonymous `INBOX_REPLY` VAPID wakeups.

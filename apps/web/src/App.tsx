@@ -1,5 +1,6 @@
 import SiteLayout from "@/components/layout/SiteLayout";
 import { SoundEffects } from "@/components/ui/sound";
+import AskPage from "@/pages/AskPage";
 import HomePage from "@/pages/HomePage";
 import Lenis from "lenis";
 import "lenis/dist/lenis.css";
@@ -44,6 +45,7 @@ export default function App() {
       <Routes>
         <Route element={<SiteLayout />}>
           <Route path="/" element={<HomePage />} />
+          <Route path="/ask/:handle" element={<AskPage />} />
         </Route>
       </Routes>
     </SoundEffects>
