@@ -265,8 +265,8 @@ This product is built end-to-end across frontend (`@toku/client`) and backend (`
   - `[5]` How It Works ([HowItWorks.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/sections/HowItWorks.tsx) with 3 isometric CAD rigs): implemented.
   - `[6]` `0xaa` Binary Wire Inspector & Zero-Knowledge Trust Boundary ([WireInspector.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/sections/WireInspector.tsx) + [smooth-tab.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/kokonutui/smooth-tab.tsx)): implemented.
   - `[7]` Closing CTA & Minimal Footer ([ClosingFooter.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/sections/ClosingFooter.tsx) with single-cursor `trace` `CornerFrame` on `trytoku.xyz` and `deepcfr` signature): implemented.
-- **Product Routes (to wire after Landing Page)**:
-  - `/dashboard`: Keypair identity manager, Create Room / 1:1 DM / Claim `/ask/:handle` controls, Join by token, recent active sessions, Inbox viewer & PNG Question Card exporter.
-  - `/room/:token` & `/dm/:token`: Real-time WebSocket chat UI (`0xaa` binary frames), geometric identicons, burn rings, dissolve transitions, hold-to-reveal, and mutual `[Purge]`.
+- **Product Routes (in `apps/web`)**:
+  - `/dashboard` & `/lobby`: Wired in [DashboardPage.tsx](file:///Users/deep/Dev/toku/apps/web/src/pages/DashboardPage.tsx) (`Chats & Rooms`, `Open Lobby` & 1:1 Match, `Inbox & Handle` with PNG Question Card export, Ghost Mode, Web Push, and Session Launcher modal).
+  - `/room/:token` & `/dm/:token`: Real-time WebSocket chat UI (`0xaa` binary frames), geometric identicons, burn rings, dissolve transitions, hold-to-reveal, and mutual `[Purge]` (next).
   - `/ask/:handle`: Wired in [AskPage.tsx](file:///Users/deep/Dev/toku/apps/web/src/pages/AskPage.tsx) for account-free Hashcash submissions, 1-tap throwaway `replyPubKey` Web Push, `#rk=` receipt links, and encrypted reply decryption.
 - **Iteration Workflow Preference**: Skip re-running full `format`, `lint`, and `check-types` commands after every small edit (`lint-staged` enforces formatting and ESLint on commit); run targeted checks when finishing a feature or debugging.

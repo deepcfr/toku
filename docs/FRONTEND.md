@@ -26,6 +26,8 @@ Frontend engineering guide for `@toku/client` ([apps/web](file:///Users/deep/Dev
 | [presence.ts](file:///Users/deep/Dev/toku/apps/web/src/lib/presence.ts)           | Global 20s presence heartbeat (`sendPresenceHeartbeat`, `clearPresence`), Ghost Mode preference persistence (`getGhostMode` / `setGhostMode`), Dashboard batch green-dot queries, and binary `0x06 PRESENCE_PING` encoder (`encodeRoomPresenceFrame`). |
 | [lobby.ts](file:///Users/deep/Dev/toku/apps/web/src/lib/lobby.ts)                 | Open Lobby client helpers (`fetchOpenLobby`, `setDiscoverableInLobby`, `startQuickDmMatch`, `cancelQuickDmMatch`, `publishRoomToLobby`, `unpublishRoomFromLobby`).                                                                                     |
 | [inbox.ts](file:///Users/deep/Dev/toku/apps/web/src/lib/inbox.ts)                 | Signed `@handle` claim/lookup/release, Hashcash + X25519 anonymous question submission, throwaway reply receipts (`#rk=` fragment + `localStorage`), `INBOX_REPLY` Web Push opt-in, and owner inbox/reply helpers.                                     |
+| [identity.ts](file:///Users/deep/Dev/toku/apps/web/src/lib/identity.ts)           | Browser-local `Ed25519` keypair store (`loadOrCreateIdentity`, `rerollLocalIdentity`, `syncIdentityDirectory`).                                                                                                                                        |
+| [sessions.ts](file:///Users/deep/Dev/toku/apps/web/src/lib/sessions.ts)           | Timed room & 1:1 DM creation/join helpers (`createTimedRoom`, `createDirectDmSession`, `joinRoomWithSecret`, `parseJoinInput`, `resolvePairingCodeToPath`).                                                                                            |
 
 ---
 
@@ -49,8 +51,8 @@ Frontend engineering guide for `@toku/client` ([apps/web](file:///Users/deep/Dev
 - `[6]` [WireInspector.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/sections/WireInspector.tsx)
 - `[7]` [ClosingFooter.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/sections/ClosingFooter.tsx) (button CTAs without anchor scroll-ups, single-cursor `CornerFrame` trace, `deepcfr` footer signature) + [progressive-blur.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/ui/progressive-blur.tsx)
 
-### Upcoming App Routes (To Wire in [App.tsx](file:///Users/deep/Dev/toku/apps/web/src/App.tsx))
+### Wired Product Routes ([App.tsx](file:///Users/deep/Dev/toku/apps/web/src/App.tsx))
 
-- `/dashboard`: Keypair manager, recent DMs & active rooms with green dots, Ghost Mode switch, Open Lobby browser & Random 1:1 Match launcher, `/ask/:handle` manager.
-- `/room/:token` & `/dm/:token`: Live `0xaa` binary WebSocket UI backed by `@toku/protocol` + `@toku/crypto`.
-- `/ask/:handle` ([AskPage.tsx](file:///Users/deep/Dev/toku/apps/web/src/pages/AskPage.tsx)): **Wired in [App.tsx](file:///Users/deep/Dev/toku/apps/web/src/App.tsx)** with `KeyIdenticon` fingerprint, Hashcash PoW + X25519 submission, 1-tap anonymous push opt-in, `#rk=` receipt links, and reply dead-drop decryption.
+- `/dashboard` & `/lobby` ([DashboardPage.tsx](file:///Users/deep/Dev/toku/apps/web/src/pages/DashboardPage.tsx)): Keypair identity strip (Ghost Mode, Web Push, Reroll Key), Session Launcher modal (`1:1 DM` & `Group Room`), `Chats & Rooms` (direct invites, live green-dot peers/rooms, link/pairing/`@handle` joiner), `Open Lobby` (1:1 Quick Match & public pool), and `Inbox & Handle` (claim `@handle`, fetch & sweep questions, anonymous replies, PNG Question Card export).
+- `/ask/:handle` ([AskPage.tsx](file:///Users/deep/Dev/toku/apps/web/src/pages/AskPage.tsx)): Account-free Hashcash submissions, 1-tap throwaway `replyPubKey` Web Push, `#rk=` receipt links, and reply dead-drop decryption.
+- `/room/:token` & `/dm/:token`: Live `0xaa` binary WebSocket UI backed by `@toku/protocol` + `@toku/crypto` (next).
