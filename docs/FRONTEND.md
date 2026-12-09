@@ -51,8 +51,9 @@ Frontend engineering guide for `@toku/client` ([apps/web](file:///Users/deep/Dev
 - `[6]` [WireInspector.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/sections/WireInspector.tsx)
 - `[7]` [ClosingFooter.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/sections/ClosingFooter.tsx) (button CTAs without anchor scroll-ups, single-cursor `CornerFrame` trace, `deepcfr` footer signature) + [progressive-blur.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/ui/progressive-blur.tsx)
 
-### Wired Product Routes ([App.tsx](file:///Users/deep/Dev/toku/apps/web/src/App.tsx))
+### Wired Product Routes ([App.tsx](file:///Users/deep/Dev/toku/apps/web/src/App.tsx) + [SiteLayout.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/layout/SiteLayout.tsx))
 
+- `/` uses `<SiteLayout showNavbar />` (keeps landing [Navbar.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/layout/Navbar.tsx)); all internal routes (`/dashboard`, `/lobby`, `/ask/:handle`, and upcoming `/dm/:token`, `/room/:token`) use `<SiteLayout />` without the landing navbar.
 - `/dashboard` & `/lobby` ([DashboardPage.tsx](file:///Users/deep/Dev/toku/apps/web/src/pages/DashboardPage.tsx)): Keypair identity strip (Ghost Mode, Web Push, Reroll Key), Session Launcher modal (`1:1 DM` & `Group Room`), `Chats & Rooms` (direct invites, live green-dot peers/rooms, link/pairing/`@handle` joiner), `Open Lobby` (1:1 Quick Match & public pool), and `Inbox & Handle` (claim `@handle`, fetch & sweep questions, anonymous replies, PNG Question Card export).
 - `/ask/:handle` ([AskPage.tsx](file:///Users/deep/Dev/toku/apps/web/src/pages/AskPage.tsx)): Account-free Hashcash submissions, 1-tap throwaway `replyPubKey` Web Push, `#rk=` receipt links, and reply dead-drop decryption.
 - `/room/:token` & `/dm/:token`: Live `0xaa` binary WebSocket UI backed by `@toku/protocol` + `@toku/crypto` (next).
