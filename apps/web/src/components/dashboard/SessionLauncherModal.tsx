@@ -1,9 +1,15 @@
 import { Button } from "@/components/ui/button";
-import { CopyIcon, LockIcon } from "@/components/ui/morphing-icons";
+import { CopyIcon } from "@/components/ui/morphing-icons";
+import {
+  PastelClockIcon,
+  PastelKeyIcon,
+  PastelLockIcon,
+  PastelPlaneIcon,
+} from "@/components/ui/pastel-icons";
 import { SchematicWell } from "@/components/ui/schematic-well";
 import { createDirectDmSession, createTimedRoom } from "@/lib/sessions";
 import { createCrossDevicePairing, shareInviteLink } from "@/lib/share";
-import { ArrowRight02Icon, Key01Icon } from "@hugeicons/core-free-icons";
+import { ArrowRight02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
@@ -161,7 +167,7 @@ export function SessionLauncherModal({
         {createdSession ? (
           <SchematicWell className="space-y-4 p-4">
             <div className="flex items-center gap-2">
-              <LockIcon size={15} className="text-blue-600" />
+              <PastelLockIcon size={15} />
               <span className="text-sm font-medium text-zinc-950">
                 {createdSession.isDm
                   ? "Long-lived 1:1 DM created"
@@ -215,11 +221,7 @@ export function SessionLauncherModal({
                     onClick={() => void handleGeneratePairing()}
                     className="gap-1.5"
                   >
-                    <HugeiconsIcon
-                      icon={Key01Icon}
-                      size={13}
-                      strokeWidth={1.8}
-                    />
+                    <PastelKeyIcon size={14} />
                     <span>6-Char Pairing Code</span>
                   </Button>
                 ) : null}
@@ -250,24 +252,26 @@ export function SessionLauncherModal({
               <button
                 type="button"
                 onClick={() => setMode("dm")}
-                className={`cursor-pointer rounded-md py-1.5 text-xs font-medium transition-colors ${
+                className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-medium transition-colors ${
                   mode === "dm"
                     ? "bg-white text-zinc-950 shadow-xs"
                     : "text-zinc-500 hover:text-zinc-950"
                 }`}
               >
-                1:1 Direct Message
+                <PastelPlaneIcon size={13} />
+                <span>1:1 Direct Message</span>
               </button>
               <button
                 type="button"
                 onClick={() => setMode("room")}
-                className={`cursor-pointer rounded-md py-1.5 text-xs font-medium transition-colors ${
+                className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-medium transition-colors ${
                   mode === "room"
                     ? "bg-white text-zinc-950 shadow-xs"
                     : "text-zinc-500 hover:text-zinc-950"
                 }`}
               >
-                Timed Group Room
+                <PastelClockIcon size={13} />
+                <span>Timed Group Room</span>
               </button>
             </div>
 

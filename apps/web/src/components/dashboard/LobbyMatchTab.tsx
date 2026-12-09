@@ -1,5 +1,10 @@
 import { Button } from "@/components/ui/button";
 import { KeyIdenticon } from "@/components/ui/key-identicon";
+import {
+  PastelBoltIcon,
+  PastelMegaphoneIcon,
+  StatusShape,
+} from "@/components/ui/pastel-icons";
 import { StatusDot } from "@/components/ui/status-dot";
 import { upsertDmPeerHistory } from "@/lib/dashboard";
 import {
@@ -311,8 +316,8 @@ export function LobbyMatchTab({
               >
                 Cancel queue
               </Button>
-              <span className="inline-flex h-8 items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 font-departure text-[10px] tracking-tight text-zinc-600 uppercase">
-                <span className="size-1.5 animate-pulse rounded-full bg-blue-600" />
+              <span className="inline-flex h-8 items-center gap-2 rounded-md border border-zinc-200 bg-white px-2.5 font-departure text-[10px] tracking-tight text-zinc-700 uppercase">
+                <StatusShape variant="relay" pulse size={9} />
                 Waiting in queue
               </span>
             </>
@@ -340,6 +345,7 @@ export function LobbyMatchTab({
             <StatusDot
               active={discoverable && !ghost}
               pulse={discoverable && !ghost}
+              size={8}
             />
             <span>
               {ghost
@@ -382,8 +388,9 @@ export function LobbyMatchTab({
       <div className="grid grid-cols-1 divide-y divide-zinc-200 overflow-hidden rounded-lg border border-zinc-200 bg-white md:grid-cols-2 md:divide-x md:divide-y-0">
         <div className="flex flex-col">
           <div className="flex h-10 items-center justify-between border-b border-zinc-200 bg-zinc-50/60 px-4">
-            <p className="font-departure text-[10.5px] tracking-tight text-zinc-500 uppercase">
-              Open Pool ({snapshot.peers.length})
+            <p className="inline-flex items-center gap-1.5 font-departure text-[10.5px] tracking-tight text-zinc-600 uppercase">
+              <PastelBoltIcon size={13} />
+              <span>Open Pool ({snapshot.peers.length})</span>
             </p>
             <Button
               type="button"
@@ -467,8 +474,9 @@ export function LobbyMatchTab({
 
         <div className="flex flex-col">
           <div className="flex h-10 items-center justify-between border-b border-zinc-200 bg-zinc-50/60 px-4">
-            <p className="font-departure text-[10.5px] tracking-tight text-zinc-500 uppercase">
-              Public Timed Rooms ({snapshot.rooms.length})
+            <p className="inline-flex items-center gap-1.5 font-departure text-[10.5px] tracking-tight text-zinc-600 uppercase">
+              <PastelMegaphoneIcon size={13} />
+              <span>Public Timed Rooms ({snapshot.rooms.length})</span>
             </p>
           </div>
 
@@ -485,10 +493,13 @@ export function LobbyMatchTab({
                   key={room.roomToken}
                   className="flex items-center justify-between gap-2.5 px-4 py-3"
                 >
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-zinc-950">
-                      {room.title}
-                    </p>
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="flex items-center gap-1.5">
+                      <StatusShape variant="timed" size={9} />
+                      <p className="truncate text-sm font-medium text-zinc-950">
+                        {room.title}
+                      </p>
+                    </div>
                     <p className="truncate font-mono text-[10px] font-medium tracking-tighter text-zinc-500 uppercase tabular-nums">
                       {room.memberCount}/{room.maxParticipants} seats ·{" "}
                       {room.topic || "Open group"}

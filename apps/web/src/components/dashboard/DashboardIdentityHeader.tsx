@@ -12,16 +12,16 @@ import {
 import { Button } from "@/components/ui/button";
 import { CornerFrame } from "@/components/ui/corner-frame";
 import { EyeIcon } from "@/components/ui/morphing-icons";
+import {
+  PastelKeyIcon,
+  PastelShieldIcon,
+  StatusShape,
+} from "@/components/ui/pastel-icons";
 import { StatusDot } from "@/components/ui/status-dot";
 import type { BrowserIdentityState } from "@/lib/identity";
 import type { PublicHandleProfile } from "@/lib/inbox";
 import type { PushCapabilityState } from "@/lib/push";
-import {
-  ArrowRight02Icon,
-  Key01Icon,
-  RefreshIcon,
-  Shield01Icon,
-} from "@hugeicons/core-free-icons";
+import { ArrowRight02Icon, RefreshIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -104,8 +104,8 @@ export function DashboardIdentityHeader({
             </button>
           )}
           {ghost ? (
-            <span className="inline-flex items-center gap-1 rounded-md bg-zinc-900 px-2 py-0.5 font-departure text-[10px] tracking-tight text-zinc-100 uppercase">
-              <EyeIcon closed size={11} strokeWidth={2} />
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-zinc-300 bg-zinc-100 px-2 py-0.5 font-departure text-[10px] tracking-tight text-zinc-800 uppercase">
+              <StatusShape variant="ghost" size={8} />
               <span>Hidden</span>
             </span>
           ) : null}
@@ -143,7 +143,7 @@ export function DashboardIdentityHeader({
               className="text-zinc-200"
             />
           ) : (
-            <StatusDot active pulse />
+            <StatusDot active pulse size={8} />
           )}
           <span>{ghost ? "Ghost Mode" : "Online"}</span>
         </Button>
@@ -158,12 +158,7 @@ export function DashboardIdentityHeader({
           onClick={onEnablePush}
           className="h-8 gap-1.5 px-3"
         >
-          <HugeiconsIcon
-            icon={Shield01Icon}
-            size={13}
-            strokeWidth={1.8}
-            className={pushArmed ? "text-emerald-600" : "text-blue-600"}
-          />
+          <PastelShieldIcon size={14} active={pushArmed} />
           <span>
             {pushBusy
               ? "Enabling..."
@@ -210,8 +205,8 @@ export function DashboardIdentityHeader({
           </AlertDialogContent>
         </AlertDialog>
 
-        <span className="ml-auto hidden items-center gap-1.5 font-mono text-[10px] font-medium tracking-tighter text-zinc-400 uppercase sm:inline-flex">
-          <HugeiconsIcon icon={Key01Icon} size={11} strokeWidth={1.8} />
+        <span className="ml-auto hidden items-center gap-1.5 font-mono text-[10px] font-medium tracking-tighter text-zinc-500 uppercase sm:inline-flex">
+          <PastelKeyIcon size={13} />
           {identity.pubKeyHash.slice(0, 16)}
         </span>
       </div>

@@ -3,18 +3,24 @@ import TokuLogo from "@/components/layout/TokuLogo";
 import { Button } from "@/components/ui/button";
 import { CornerFrame } from "@/components/ui/corner-frame";
 import {
+  PastelBoltIcon,
+  PastelClockIcon,
+  PastelMailboxIcon,
+  PastelPlaneIcon,
+} from "@/components/ui/pastel-icons";
+import {
   ArrowRight02Icon,
   ArrowUpRight01Icon,
-  InboxIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 
 interface QuickChannelCell {
   code: string;
   label: string;
   href: string;
-  dot: string;
+  icon: ReactNode;
 }
 
 const QUICK_CHANNELS: readonly QuickChannelCell[] = [
@@ -22,25 +28,25 @@ const QUICK_CHANNELS: readonly QuickChannelCell[] = [
     code: "/ask",
     label: "Anonymous Inbox",
     href: "#inbox",
-    dot: "bg-amber-500",
+    icon: <PastelMailboxIcon size={14} />,
   },
   {
     code: "dm_",
     label: "1:1 Direct Chat",
     href: "#direct-messages",
-    dot: "bg-blue-600",
+    icon: <PastelPlaneIcon size={14} />,
   },
   {
     code: "rm_",
     label: "Ephemeral Room",
     href: "#channels",
-    dot: "bg-emerald-500",
+    icon: <PastelClockIcon size={14} />,
   },
   {
     code: "0xaa",
     label: "Wire Inspector",
     href: "#wire-inspector",
-    dot: "bg-zinc-400",
+    icon: <PastelBoltIcon size={14} />,
   },
 ];
 
@@ -145,7 +151,7 @@ export default function ClosingFooter() {
                 data-sound="select"
                 className="h-10 gap-1.5 px-4"
               >
-                <HugeiconsIcon icon={InboxIcon} size={14} strokeWidth={2} />
+                <PastelMailboxIcon size={15} />
                 <span className="tracking-tighter">Claim inbox link</span>
               </Button>
             </Link>
@@ -165,7 +171,7 @@ export default function ClosingFooter() {
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 font-departure text-[11px] text-zinc-800">
-                    <span className={`size-1.5 rounded-full ${cell.dot}`} />
+                    {cell.icon}
                     {cell.code}
                   </span>
                   <HugeiconsIcon

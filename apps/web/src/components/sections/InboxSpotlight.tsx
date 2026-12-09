@@ -9,12 +9,14 @@ import {
   LayoutIcon,
   LockIcon,
 } from "@/components/ui/morphing-icons";
-import { SchematicWell } from "@/components/ui/schematic-well";
 import {
-  Alert02Icon,
-  Shield01Icon,
-  SparklesIcon,
-} from "@hugeicons/core-free-icons";
+  PastelMailboxIcon,
+  PastelShieldIcon,
+  PastelWarningTriangleIcon,
+  StatusShape,
+} from "@/components/ui/pastel-icons";
+import { SchematicWell } from "@/components/ui/schematic-well";
+import { SparklesIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -207,7 +209,7 @@ export default function InboxSpotlight() {
 
               <div className="mt-2 flex items-center justify-between gap-2 rounded-md border border-zinc-200 bg-zinc-50/70 px-3 py-2">
                 <div className="flex min-w-0 items-center gap-2">
-                  <span className="size-1.5 shrink-0 rounded-full bg-amber-500" />
+                  <PastelMailboxIcon size={14} />
                   <span className="truncate text-[13px] font-medium tracking-tight text-zinc-900">
                     trytoku.xyz/ask/{HANDLE}
                   </span>
@@ -318,15 +320,15 @@ export default function InboxSpotlight() {
                   Your Reply
                 </label>
                 <span
-                  className={`inline-flex items-center gap-1 text-[11px] font-medium ${
+                  className={`inline-flex items-center gap-1.5 text-[11px] font-medium ${
                     hasPii ? "text-amber-700" : "text-emerald-700"
                   }`}
                 >
-                  <HugeiconsIcon
-                    icon={hasPii ? Alert02Icon : Shield01Icon}
-                    size={11}
-                    strokeWidth={2}
-                  />
+                  {hasPii ? (
+                    <PastelWarningTriangleIcon size={13} />
+                  ) : (
+                    <PastelShieldIcon size={13} active />
+                  )}
                   {hasPii ? "Email or phone detected" : "Safe to share"}
                 </span>
               </div>
@@ -447,17 +449,13 @@ export default function InboxSpotlight() {
                 {format === "9:16" ? "1080×1920" : "1080×1350"}
               </span>
               <span
-                className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[10.5px] font-medium ${
+                className={`inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-[10.5px] font-medium ${
                   hasPii
                     ? "border-amber-300 bg-amber-50 text-amber-800"
                     : "border-zinc-200 bg-white text-zinc-600"
                 }`}
               >
-                <span
-                  className={`size-1.5 rounded-full ${
-                    hasPii ? "bg-amber-600" : "bg-emerald-500"
-                  }`}
-                />
+                <StatusShape variant={hasPii ? "timed" : "online"} size={9} />
                 {hasPii ? "Review PII first" : "Ready to post"}
               </span>
             </div>
@@ -598,7 +596,7 @@ export default function InboxSpotlight() {
 
                   <div className="relative z-10 flex items-center justify-between border-t border-zinc-200/80 pt-2.5 text-[10px] font-medium text-zinc-500">
                     <span className="inline-flex items-center gap-1.5">
-                      <span className="size-1.5 rounded-full bg-emerald-500" />
+                      <StatusShape variant="online" pulse={false} size={8} />
                       Deletes after read
                     </span>
                     <span className="font-departure text-[11px] tracking-tight text-zinc-950">

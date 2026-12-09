@@ -1,6 +1,7 @@
 import GridCrosses from "@/components/layout/GridCrosses";
 import { Button } from "@/components/ui/button";
-import { CopyIcon, LockIcon } from "@/components/ui/morphing-icons";
+import { CopyIcon } from "@/components/ui/morphing-icons";
+import { PastelLockIcon, StatusShape } from "@/components/ui/pastel-icons";
 import { shareInviteLink } from "@/lib/share";
 import { ArrowLeft02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -68,7 +69,7 @@ export default function ChannelStagingPage({ isDm }: { isDm: boolean }) {
               </Button>
             </Link>
             <div className="flex items-center gap-2">
-              <LockIcon size={14} className="text-blue-600" />
+              <PastelLockIcon size={15} />
               <span className="font-mono text-xs font-medium tracking-tight text-zinc-950">
                 {token}
               </span>
@@ -107,8 +108,15 @@ export default function ChannelStagingPage({ isDm }: { isDm: boolean }) {
         ) : (
           <div className="space-y-4 rounded-lg border border-zinc-200 bg-white p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="font-departure text-[10.5px] tracking-tight text-blue-700 uppercase">
-                {room.isDm ? "1:1 Direct Message" : "Timed Group Room"}
+              <p className="inline-flex items-center gap-1.5 font-departure text-[10.5px] tracking-tight text-blue-700 uppercase">
+                <StatusShape
+                  variant={room.isDm ? "online" : "timed"}
+                  pulse={room.isDm}
+                  size={9}
+                />
+                <span>
+                  {room.isDm ? "1:1 Direct Message" : "Timed Group Room"}
+                </span>
               </p>
               <span className="font-mono text-xs font-medium tracking-tight text-zinc-500 tabular-nums">
                 {room.memberCount}/{room.maxParticipants} members

@@ -3,17 +3,18 @@ import {
   type CornerFrameAnimation,
 } from "@/components/ui/corner-frame";
 import {
-  ArrowRight02Icon,
-  ChatLock01Icon,
-  Clock01Icon,
-  Download01Icon,
-  EyeOffIcon,
-  InboxIcon,
-  Key01Icon,
-  Shield01Icon,
-  UserGroupIcon,
-} from "@hugeicons/core-free-icons";
-import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
+  PastelBoltIcon,
+  PastelClockIcon,
+  PastelLockIcon,
+  PastelMailboxIcon,
+  PastelMegaphoneIcon,
+  PastelPlaneIcon,
+  PastelShieldIcon,
+  StatusShape,
+} from "@/components/ui/pastel-icons";
+import { ArrowRight02Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
+import type { ReactNode } from "react";
 import GridCrosses from "../layout/GridCrosses";
 import {
   DirectMessageSchematic,
@@ -22,37 +23,32 @@ import {
 } from "./channel-modes/Schematics";
 
 type SpecChip = {
-  icon: IconSvgElement;
+  icon: ReactNode;
   label: string;
 };
 
 const INBOX_SPECS: readonly SpecChip[] = [
-  { icon: Shield01Icon, label: "Spam filter" },
-  { icon: EyeOffIcon, label: "Deletes on read" },
-  { icon: Download01Icon, label: "Story cards" },
+  { icon: <PastelShieldIcon size={12} active />, label: "Spam filter" },
+  { icon: <StatusShape variant="timed" size={9} />, label: "Deletes on read" },
+  { icon: <PastelMegaphoneIcon size={12} />, label: "Story cards" },
 ];
 
 const DM_SPECS: readonly SpecChip[] = [
-  { icon: ChatLock01Icon, label: "Random 1:1 & Pool" },
-  { icon: EyeOffIcon, label: "Ghost mode" },
-  { icon: Shield01Icon, label: "Visual verify" },
+  { icon: <PastelBoltIcon size={12} />, label: "Random 1:1 & Pool" },
+  { icon: <StatusShape variant="ghost" size={9} />, label: "Ghost mode" },
+  { icon: <PastelShieldIcon size={12} active />, label: "Visual verify" },
 ];
 
 const ROOM_SPECS: readonly SpecChip[] = [
-  { icon: Clock01Icon, label: "15m to 7d" },
-  { icon: UserGroupIcon, label: "Open or private" },
-  { icon: Key01Icon, label: "Password lock" },
+  { icon: <PastelClockIcon size={12} />, label: "15m to 7d" },
+  { icon: <PastelMegaphoneIcon size={12} />, label: "Open or private" },
+  { icon: <PastelLockIcon size={12} />, label: "Password lock" },
 ];
 
 function SpecTag({ icon, label }: SpecChip) {
   return (
     <span className="inline-flex items-center gap-1.5 rounded border border-zinc-200 bg-zinc-50 px-2 py-0.5 text-[11px] font-medium tracking-tight text-zinc-600">
-      <HugeiconsIcon
-        icon={icon}
-        size={11}
-        strokeWidth={2}
-        className="text-zinc-400"
-      />
+      {icon}
       {label}
     </span>
   );
@@ -79,7 +75,7 @@ function RoutePill({
         animate={animate}
         className="inline-flex items-center gap-1.5 text-[11px] font-medium tracking-tight text-zinc-900"
       >
-        {accent ? <span className="size-1.5 rounded-full bg-blue-600" /> : null}
+        {accent ? <StatusShape variant="relay" pulse size={8} /> : null}
         {prefix}
       </CornerFrame>
       <span className="rounded border border-dashed border-zinc-300 px-1.5 py-0.5 font-mono text-[9.5px] font-medium text-zinc-500 uppercase">
@@ -146,10 +142,8 @@ export default function ChannelModes() {
               animate="snap"
             />
 
-            <div className="mt-4 flex items-center gap-2.5">
-              <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-md border border-amber-200/80 bg-amber-50/60 text-amber-600">
-                <HugeiconsIcon icon={InboxIcon} size={14} strokeWidth={2} />
-              </span>
+            <div className="mt-4 flex items-center gap-2">
+              <PastelMailboxIcon size={18} />
               <h3 className="text-[17px] font-semibold tracking-tight text-zinc-950">
                 Anonymous Inbox
               </h3>
@@ -187,10 +181,8 @@ export default function ChannelModes() {
 
           <DirectMessageSchematic />
 
-          <div className="flex items-center gap-2.5">
-            <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-md border border-blue-200/80 bg-blue-50/60 text-blue-600">
-              <HugeiconsIcon icon={ChatLock01Icon} size={14} strokeWidth={2} />
-            </span>
+          <div className="flex items-center gap-2">
+            <PastelPlaneIcon size={18} />
             <h3 className="text-[16px] font-semibold tracking-tight text-zinc-950">
               1:1 Direct Messages
             </h3>
@@ -221,10 +213,8 @@ export default function ChannelModes() {
 
           <RoomSchematic />
 
-          <div className="flex items-center gap-2.5">
-            <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-md border border-emerald-200/80 bg-emerald-50/60 text-emerald-600">
-              <HugeiconsIcon icon={UserGroupIcon} size={14} strokeWidth={2} />
-            </span>
+          <div className="flex items-center gap-2">
+            <PastelClockIcon size={18} />
             <h3 className="text-[16px] font-semibold tracking-tight text-zinc-950">
               Timed Group Rooms
             </h3>

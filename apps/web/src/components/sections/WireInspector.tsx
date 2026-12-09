@@ -6,13 +6,14 @@ import GridCrosses from "@/components/layout/GridCrosses";
 import { CornerFrame } from "@/components/ui/corner-frame";
 import { Marquee } from "@/components/ui/marquee";
 import { CopyIcon, LockIcon } from "@/components/ui/morphing-icons";
-import { SchematicWell } from "@/components/ui/schematic-well";
 import {
-  Grid3X3Icon,
-  RefreshIcon,
-  Shield01Icon,
-  SquareLock02Icon,
-} from "@hugeicons/core-free-icons";
+  PastelLockIcon,
+  PastelShieldIcon,
+  StatusShape,
+  type StatusShapeVariant,
+} from "@/components/ui/pastel-icons";
+import { SchematicWell } from "@/components/ui/schematic-well";
+import { Grid3X3Icon, RefreshIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useMemo, useRef, useState } from "react";
 import {
@@ -26,16 +27,16 @@ import { WireGateIsoFigure } from "./wire-inspector/wire-iso";
 const WIRE_OPCODES_TAPE: readonly {
   code: string;
   name: string;
-  dot: string;
+  shape: StatusShapeVariant;
 }[] = [
-  { code: "0x01", name: "JOIN_ROOM", dot: "bg-blue-600" },
-  { code: "0x02", name: "LEAVE_ROOM", dot: "bg-zinc-400" },
-  { code: "0x03", name: "CHAT_MESSAGE", dot: "bg-emerald-500" },
-  { code: "0x04", name: "KEY_EXCHANGE", dot: "bg-amber-500" },
-  { code: "0x05", name: "DELIVERY_ACK", dot: "bg-blue-500" },
-  { code: "0x06", name: "PRESENCE_PING", dot: "bg-emerald-500" },
-  { code: "0x07", name: "ROOM_STATE", dot: "bg-zinc-500" },
-  { code: "0x08", name: "ERROR", dot: "bg-red-600" },
+  { code: "0x01", name: "JOIN_ROOM", shape: "relay" },
+  { code: "0x02", name: "LEAVE_ROOM", shape: "offline" },
+  { code: "0x03", name: "CHAT_MESSAGE", shape: "online" },
+  { code: "0x04", name: "KEY_EXCHANGE", shape: "timed" },
+  { code: "0x05", name: "DELIVERY_ACK", shape: "relay" },
+  { code: "0x06", name: "PRESENCE_PING", shape: "online" },
+  { code: "0x07", name: "ROOM_STATE", shape: "ghost" },
+  { code: "0x08", name: "ERROR", shape: "blocked" },
 ];
 
 const OPCODE_BUTTONS: readonly {
@@ -237,14 +238,7 @@ export default function WireInspector() {
     {
       id: "boundary",
       title: "Trust Boundary",
-      icon: (
-        <HugeiconsIcon
-          icon={Shield01Icon}
-          size={13}
-          strokeWidth={2}
-          aria-hidden="true"
-        />
-      ),
+      icon: <PastelShieldIcon size={13} active />,
       content: (
         <div className="space-y-3">
           <div className="rounded-md border border-emerald-200/80 bg-emerald-50/35 p-3">
@@ -252,7 +246,7 @@ export default function WireInspector() {
               <span className="font-mono text-[9.5px] font-semibold text-emerald-700 uppercase">
                 YOUR BROWSER · TRUSTED
               </span>
-              <span className="size-1.5 rounded-full bg-emerald-500" />
+              <StatusShape variant="online" pulse size={9} />
             </div>
             <ul className="mt-2 space-y-1.5 text-[12px] font-medium text-zinc-700">
               <li className="flex items-center justify-between gap-2">
@@ -362,7 +356,7 @@ export default function WireInspector() {
               key={item.code}
               className="inline-flex items-center gap-2 rounded border border-zinc-200/90 bg-white px-2.5 py-1 font-departure text-[10.5px] tracking-tight text-zinc-800 shadow-[0_1px_1px_rgb(0_0_0/0.02)]"
             >
-              <span className={`size-1.5 rounded-full ${item.dot}`} />
+              <StatusShape variant={item.shape} pulse={false} size={9} />
               <span className="text-blue-600">{item.code}</span>
               <span>{item.name}</span>
             </span>
@@ -390,12 +384,8 @@ export default function WireInspector() {
                   <span className="font-mono text-[9px] font-semibold text-zinc-400 uppercase">
                     Frame Gate
                   </span>
-                  <span className="inline-flex shrink-0 items-center gap-1 text-[10.5px] font-medium text-emerald-600">
-                    <HugeiconsIcon
-                      icon={SquareLock02Icon}
-                      size={11}
-                      strokeWidth={2}
-                    />
+                  <span className="inline-flex shrink-0 items-center gap-1.5 text-[10.5px] font-medium text-emerald-600">
+                    <PastelLockIcon size={12} />
                     Zero JSON
                   </span>
                 </div>
