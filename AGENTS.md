@@ -180,6 +180,9 @@ When assisting or collaborating on this codebase, AI agents must adhere strictly
      - Visual design system, CAD primitives & copy rules: [DESIGN.md](file:///Users/deep/Dev/toku/docs/DESIGN.md)
      - Installed agent skills directory: [SKILLS.md](file:///Users/deep/Dev/toku/docs/SKILLS.md)
    - Whenever code, UI rules, architecture, or installed skills change, update the matching specialized `.md` file alongside `AGENTS.md`.
+7. **Branch-and-Merge Git Workflow**:
+   - Never commit new feature or bugfix work directly onto `main`.
+   - Always branch from `main` first (`git checkout -b feat/<task-name>`, `fix/<task-name>`, or `docs/<task-name>`), implement, test, and commit on that branch, then merge cleanly back into `main` (`git checkout main && git merge --no-ff <branch>`), push `main`, and remove the merged local branch.
 
 ---
 
