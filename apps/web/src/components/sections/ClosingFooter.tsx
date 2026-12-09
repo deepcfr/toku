@@ -8,6 +8,7 @@ import {
   InboxIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import { Link } from "react-router-dom";
 
 interface QuickChannelCell {
   code: string;
@@ -120,30 +121,34 @@ export default function ClosingFooter() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              size="lg"
-              data-sound="open"
-              className="h-10 gap-1 px-4 [--raise-bg:var(--color-blue-600)]"
-            >
-              <span className="tracking-tighter">Start a session</span>
-              <HugeiconsIcon
-                icon={ArrowRight02Icon}
-                size={14}
-                strokeWidth={2}
-              />
-            </Button>
+            <Link to="/dashboard">
+              <Button
+                type="button"
+                size="lg"
+                data-sound="open"
+                className="h-10 gap-1 px-4 [--raise-bg:var(--color-blue-600)]"
+              >
+                <span className="tracking-tighter">Start a session</span>
+                <HugeiconsIcon
+                  icon={ArrowRight02Icon}
+                  size={14}
+                  strokeWidth={2}
+                />
+              </Button>
+            </Link>
 
-            <Button
-              type="button"
-              variant="outline"
-              size="lg"
-              data-sound="select"
-              className="h-10 gap-1.5 px-4"
-            >
-              <HugeiconsIcon icon={InboxIcon} size={14} strokeWidth={2} />
-              <span className="tracking-tighter">Claim inbox link</span>
-            </Button>
+            <Link to="/dashboard?tab=inbox">
+              <Button
+                type="button"
+                variant="outline"
+                size="lg"
+                data-sound="select"
+                className="h-10 gap-1.5 px-4"
+              >
+                <HugeiconsIcon icon={InboxIcon} size={14} strokeWidth={2} />
+                <span className="tracking-tighter">Claim inbox link</span>
+              </Button>
+            </Link>
           </div>
         </div>
 

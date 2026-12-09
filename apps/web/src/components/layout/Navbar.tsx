@@ -38,13 +38,19 @@ export default function Navbar() {
             </svg>
           </a>
 
-          <Button
-            size="lg"
-            className="h-10 gap-0.5 px-4 [--raise-bg:var(--color-blue-600)]"
-          >
-            <span className="tracking-tighter">Dashboard</span>
-            <HugeiconsIcon icon={ArrowRight02Icon} size={14} strokeWidth={2} />
-          </Button>
+          <Link to="/dashboard">
+            <Button
+              size="lg"
+              className="h-10 gap-0.5 px-4 [--raise-bg:var(--color-blue-600)]"
+            >
+              <span className="tracking-tighter">Dashboard</span>
+              <HugeiconsIcon
+                icon={ArrowRight02Icon}
+                size={14}
+                strokeWidth={2}
+              />
+            </Button>
+          </Link>
         </nav>
       </div>
       <GridCrosses />

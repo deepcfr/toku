@@ -1,0 +1,603 @@
+import {
+  STAMP_CONFIG,
+  type PixelStampKind,
+} from "@/components/sections/inbox-spotlight/card-art";
+import {
+  detectPii,
+  exportQuestionCardPng,
+  type CardFormat,
+  type CardTemplate,
+} from "@/components/sections/inbox-spotlight/card-export";
+import { Button } from "@/components/ui/button";
+import { CopyIcon, DownloadIcon } from "@/components/ui/morphing-icons";
+import { SchematicWell } from "@/components/ui/schematic-well";
+import {
+  blockInboxSender,
+  claimHandle,
+  fetchMyInboxQuestions,
+  releaseHandle,
+  sendAnonymousInboxReply,
+  type DecryptedInboxQuestion,
+  type PublicHandleProfile,
+} from "@/lib/inbox";
+import { shareInviteLink } from "@/lib/share";
+import {
+  Alert02Icon,
+  ArrowUpRight01Icon,
+  RefreshIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { useMemo, useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
+import type { IdentityKeypair } from "@toku/crypto";
+
+const OWNER_QUESTIONS_PREFIX = "toku:owner-questions:v1:";
+const STAMP_ORDER: readonly PixelStampKind[] = ["frog", "cat", "octopus"];
+
+interface CachedOwnerQuestion extends DecryptedInboxQuestion {
+  replied?: boolean;
+  lastReply?: string;
+}
+
+function readCachedQuestions(pubKeyHash: string): CachedOwnerQuestion[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(
+      `${OWNER_QUESTIONS_PREFIX}${pubKeyHash}`
+    );
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as CachedOwnerQuestion[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeCachedQuestions(
+  pubKeyHash: string,
+  items: CachedOwnerQuestion[]
+): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(
+      `${OWNER_QUESTIONS_PREFIX}${pubKeyHash}`,
+      JSON.stringify(items.slice(0, 100))
+    );
+  } catch {
+    // Ignore storage quota failures cleanly
+  }
+}
+
+interface InboxManagerTabProps {
+  identity: IdentityKeypair;
+  selfPubKeyHash: string;
+  activeHandle: PublicHandleProfile | null;
+  onHandleChanged: (next: PublicHandleProfile | null) => void;
+}
+
+export function InboxManagerTab({
+  identity,
+  selfPubKeyHash,
+  activeHandle,
+  onHandleChanged,
+}: InboxManagerTabProps) {
+  const [handleInput, setHandleInput] = useState(activeHandle?.handle ?? "");
+  const [displayName, setDisplayName] = useState(
+    activeHandle?.displayName ?? ""
+  );
+  const [bio, setBio] = useState(activeHandle?.bio ?? "");
+  const [claiming, setClaiming] = useState(false);
+  const [handleError, setHandleError] = useState<string | null>(null);
+  const [copiedAsk, setCopiedAsk] = useState(false);
+
+  const [questions, setQuestions] = useState<CachedOwnerQuestion[]>(() =>
+    readCachedQuestions(selfPubKeyHash)
+  );
+  const [selectedId, setSelectedId] = useState<string | null>(
+    () => readCachedQuestions(selfPubKeyHash)[0]?.questionId ?? null
+  );
+  const [fetching, setFetching] = useState(false);
+  const [inboxError, setInboxError] = useState<string | null>(null);
+
+  const [replyText, setReplyText] = useState("");
+  const [sendingReply, setSendingReply] = useState(false);
+  const [replySentNote, setReplySentNote] = useState<string | null>(null);
+
+  const [cardFormat, setCardFormat] = useState<CardFormat>("4:5");
+  const [cardTemplate, setCardTemplate] = useState<CardTemplate>("slip");
+  const [cardStamp, setCardStamp] = useState<PixelStampKind>("frog");
+  const [exported, setExported] = useState(false);
+
+  const activeQuestion = useMemo(
+    () =>
+      questions.find(q => q.questionId === selectedId) ?? questions[0] ?? null,
+    [questions, selectedId]
+  );
+
+  const pii = useMemo(() => detectPii(replyText), [replyText]);
+  const hasPii = pii.hasEmail || pii.hasPhone;
+
+  const askUrl = activeHandle
+    ? `${typeof window !== "undefined" ? window.location.origin : "https://trytoku.xyz"}/ask/${activeHandle.handle}`
+    : "";
+
+  const handleSaveHandle = async (e: FormEvent) => {
+    e.preventDefault();
+    setHandleError(null);
+    setClaiming(true);
+    try {
+      const saved = await claimHandle({
+        identity,
+        handle: handleInput,
+        displayName,
+        bio,
+      });
+      onHandleChanged(saved);
+    } catch (err) {
+      setHandleError(
+        err instanceof Error ? err.message : "Could not claim handle"
+      );
+    } finally {
+      setClaiming(false);
+    }
+  };
+
+  const handleRelease = async () => {
+    if (!activeHandle) return;
+    setClaiming(true);
+    setHandleError(null);
+    try {
+      await releaseHandle(identity, activeHandle.handle);
+      onHandleChanged(null);
+      setHandleInput("");
+      setDisplayName("");
+      setBio("");
+    } catch (err) {
+      setHandleError(
+        err instanceof Error ? err.message : "Failed to release handle"
+      );
+    } finally {
+      setClaiming(false);
+    }
+  };
+
+  const handleFetchQuestions = async () => {
+    if (!activeHandle) return;
+    setFetching(true);
+    setInboxError(null);
+    try {
+      const swept = await fetchMyInboxQuestions({
+        identity,
+        handle: activeHandle.handle,
+        sweep: true,
+      });
+      if (swept.length > 0) {
+        const mergedMap = new Map<string, CachedOwnerQuestion>();
+        for (const q of swept) mergedMap.set(q.questionId, q);
+        for (const existing of questions) {
+          if (!mergedMap.has(existing.questionId)) {
+            mergedMap.set(existing.questionId, existing);
+          }
+        }
+        const merged = Array.from(mergedMap.values()).sort(
+          (a, b) => b.createdAt - a.createdAt
+        );
+        setQuestions(merged);
+        writeCachedQuestions(selfPubKeyHash, merged);
+        setSelectedId(swept[0]?.questionId ?? selectedId);
+      }
+    } catch (err) {
+      setInboxError(
+        err instanceof Error ? err.message : "Failed to fetch questions"
+      );
+    } finally {
+      setFetching(false);
+    }
+  };
+
+  const handleSendReply = async () => {
+    if (!activeHandle || !activeQuestion || !replyText.trim()) return;
+    setSendingReply(true);
+    setInboxError(null);
+    setReplySentNote(null);
+
+    try {
+      if (activeQuestion.replyPubKeyHash && activeQuestion.replyXPubHex) {
+        await sendAnonymousInboxReply({
+          identity,
+          handle: activeHandle.handle,
+          recipientHash: activeQuestion.replyPubKeyHash,
+          recipientXPubHex: activeQuestion.replyXPubHex,
+          answer: replyText,
+        });
+        setReplySentNote(
+          "Encrypted reply delivered to visitor dead-drop + Web Push sent."
+        );
+      } else {
+        setReplySentNote(
+          "No visitor reply key attached; answer saved locally for PNG export."
+        );
+      }
+
+      const next = questions.map(q =>
+        q.questionId === activeQuestion.questionId
+          ? { ...q, replied: true, lastReply: replyText.trim() }
+          : q
+      );
+      setQuestions(next);
+      writeCachedQuestions(selfPubKeyHash, next);
+    } catch (err) {
+      setInboxError(
+        err instanceof Error ? err.message : "Failed to deliver reply"
+      );
+    } finally {
+      setSendingReply(false);
+    }
+  };
+
+  const handleBlockSender = async (q: CachedOwnerQuestion) => {
+    if (!activeHandle) return;
+    setInboxError(null);
+    try {
+      await blockInboxSender({
+        identity,
+        handle: activeHandle.handle,
+        senderTag: q.senderTag,
+      });
+      const remaining = questions.filter(
+        item => item.senderTag !== q.senderTag
+      );
+      setQuestions(remaining);
+      writeCachedQuestions(selfPubKeyHash, remaining);
+      setSelectedId(remaining[0]?.questionId ?? null);
+    } catch (err) {
+      setInboxError(
+        err instanceof Error ? err.message : "Failed to block sender"
+      );
+    }
+  };
+
+  const handleRemoveLocalQuestion = (questionId: string) => {
+    const remaining = questions.filter(item => item.questionId !== questionId);
+    setQuestions(remaining);
+    writeCachedQuestions(selfPubKeyHash, remaining);
+    if (selectedId === questionId) {
+      setSelectedId(remaining[0]?.questionId ?? null);
+    }
+  };
+
+  const handleExportCard = () => {
+    if (!activeHandle || !activeQuestion) return;
+    const ok = exportQuestionCardPng({
+      handle: activeHandle.handle,
+      question: activeQuestion.question,
+      reply: replyText.trim() || activeQuestion.lastReply || "",
+      format: cardFormat,
+      template: cardTemplate,
+      stamp: cardStamp,
+    });
+    if (ok) {
+      setExported(true);
+      window.setTimeout(() => setExported(false), 1800);
+    }
+  };
+
+  return (
+    <div className="space-y-5">
+      <SchematicWell className="p-4">
+        <form onSubmit={e => void handleSaveHandle(e)} className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-zinc-500">
+              Your Unique @handle &amp; /ask Link
+            </p>
+            {activeHandle ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    void shareInviteLink({
+                      title: `Ask @${activeHandle.handle} on toku`,
+                      url: askUrl,
+                    }).then(outcome => {
+                      if (outcome !== "unsupported") {
+                        setCopiedAsk(true);
+                        window.setTimeout(() => setCopiedAsk(false), 1600);
+                      }
+                    });
+                  }}
+                  className="h-7 gap-1 px-2.5 text-xs"
+                >
+                  <CopyIcon size={12} />
+                  <span>{copiedAsk ? "Copied /ask" : "Copy /ask link"}</span>
+                </Button>
+                <Link to={`/ask/${activeHandle.handle}`}>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-7 gap-1 px-2.5 text-xs"
+                  >
+                    <span>Preview</span>
+                    <HugeiconsIcon
+                      icon={ArrowUpRight01Icon}
+                      size={12}
+                      strokeWidth={1.8}
+                    />
+                  </Button>
+                </Link>
+              </div>
+            ) : null}
+          </div>
+
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <input
+              type="text"
+              maxLength={24}
+              value={handleInput}
+              onChange={e => setHandleInput(e.target.value)}
+              placeholder="@snigdha (3-24 chars)"
+              className="border border-zinc-200 bg-white px-3 py-1.5 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none"
+            />
+            <input
+              type="text"
+              maxLength={40}
+              value={displayName}
+              onChange={e => setDisplayName(e.target.value)}
+              placeholder="Display name (optional)"
+              className="border border-zinc-200 bg-white px-3 py-1.5 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none"
+            />
+            <input
+              type="text"
+              maxLength={160}
+              value={bio}
+              onChange={e => setBio(e.target.value)}
+              placeholder="Prompt bio (e.g. Ask anything)"
+              className="border border-zinc-200 bg-white px-3 py-1.5 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs text-zinc-500">
+              Used for both{" "}
+              <strong className="font-medium text-zinc-900">
+                /ask/{handleInput.replace(/^@+/, "") || "handle"}
+              </strong>{" "}
+              and 1:1 DM handle lookups.
+            </span>
+
+            <div className="flex items-center gap-2">
+              {activeHandle ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={claiming}
+                  onClick={() => void handleRelease()}
+                  className="text-red-600 hover:bg-red-50 hover:text-red-700"
+                >
+                  Release
+                </Button>
+              ) : null}
+              <Button
+                type="submit"
+                size="sm"
+                disabled={claiming || !handleInput.trim()}
+                className="[--raise-bg:var(--color-blue-600)]"
+              >
+                {claiming
+                  ? "Saving..."
+                  : activeHandle
+                    ? "Update handle"
+                    : "Claim handle"}
+              </Button>
+            </div>
+          </div>
+
+          {handleError ? (
+            <p className="text-xs text-red-600">{handleError}</p>
+          ) : null}
+        </form>
+      </SchematicWell>
+
+      {inboxError ? <p className="text-xs text-red-600">{inboxError}</p> : null}
+
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-[0.95fr_1.05fr]">
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-zinc-500">
+              Questions ({questions.length})
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={!activeHandle || fetching}
+              onClick={() => void handleFetchQuestions()}
+              className="h-7 gap-1 px-2.5 text-xs"
+            >
+              <HugeiconsIcon
+                icon={RefreshIcon}
+                size={12}
+                strokeWidth={1.8}
+                className={fetching ? "animate-spin" : ""}
+              />
+              <span>{fetching ? "Sweeping..." : "Fetch & Sweep"}</span>
+            </Button>
+          </div>
+
+          {questions.length === 0 ? (
+            <div className="border border-dashed border-zinc-200 bg-zinc-50/40 px-4 py-6 text-xs leading-relaxed text-zinc-500">
+              {activeHandle
+                ? "Tap Fetch & Sweep to pull and decrypt new sealed questions. Payloads wipe from server RAM once fetched."
+                : "Claim a @handle above to receive sealed anonymous questions."}
+            </div>
+          ) : (
+            <div className="max-h-72 divide-y divide-zinc-200 overflow-y-auto border border-zinc-200 bg-white">
+              {questions.map(item => {
+                const isSelected =
+                  activeQuestion?.questionId === item.questionId;
+                return (
+                  <div
+                    key={item.questionId}
+                    className={`flex items-start justify-between gap-2 px-3 py-2.5 transition-colors ${
+                      isSelected ? "bg-blue-50/60" : "hover:bg-zinc-50"
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedId(item.questionId);
+                        setReplyText(item.lastReply ?? "");
+                        setReplySentNote(null);
+                      }}
+                      className="min-w-0 flex-1 cursor-pointer text-left"
+                    >
+                      <p className="line-clamp-2 text-xs font-medium text-zinc-950">
+                        {item.question}
+                      </p>
+                      <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.06em] text-zinc-400">
+                        Sender #{item.senderTag.slice(0, 8)}
+                        {item.replied ? " · Replied" : ""}
+                      </p>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveLocalQuestion(item.questionId)}
+                      className="cursor-pointer px-1 font-mono text-[10px] text-zinc-400 hover:text-red-600"
+                      title="Delete locally"
+                    >
+                      ×
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        <div className="space-y-3 border border-zinc-200 bg-white p-4">
+          {!activeQuestion ? (
+            <div className="flex h-full min-h-48 items-center justify-center text-center text-xs text-zinc-400">
+              Select a decrypted question to reply anonymously or export a
+              shareable PNG card.
+            </div>
+          ) : (
+            <>
+              <div className="flex items-start justify-between gap-2 border-b border-zinc-100 pb-2.5">
+                <div className="min-w-0">
+                  <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-zinc-400">
+                    Question · Sender #{activeQuestion.senderTag.slice(0, 8)}
+                  </p>
+                  <p className="mt-1 text-sm font-medium text-zinc-950">
+                    {activeQuestion.question}
+                  </p>
+                </div>
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void handleBlockSender(activeQuestion)}
+                  className="h-7 shrink-0 border-red-200 px-2 text-[11px] text-red-600 hover:bg-red-50"
+                >
+                  Block
+                </Button>
+              </div>
+
+              <div className="space-y-2">
+                <textarea
+                  rows={3}
+                  maxLength={500}
+                  value={replyText}
+                  onChange={e => setReplyText(e.target.value)}
+                  placeholder="Write an anonymous answer (encrypted to their one-time key)..."
+                  className="w-full resize-none border border-zinc-200 bg-zinc-50/40 px-3 py-2 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-blue-600 focus:bg-white focus:outline-none"
+                />
+
+                {hasPii ? (
+                  <p className="inline-flex items-center gap-1.5 text-[11px] text-amber-700">
+                    <HugeiconsIcon
+                      icon={Alert02Icon}
+                      size={13}
+                      strokeWidth={1.8}
+                    />
+                    <span>
+                      Detected possible{" "}
+                      {pii.hasEmail ? "email" : "phone number"} in reply before
+                      exporting PNG.
+                    </span>
+                  </p>
+                ) : null}
+
+                {replySentNote ? (
+                  <p className="text-xs text-emerald-700">{replySentNote}</p>
+                ) : null}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setCardFormat(f => (f === "4:5" ? "9:16" : "4:5"))
+                    }
+                    className="cursor-pointer border border-zinc-200 px-2 py-1 font-mono text-[10px] uppercase text-zinc-600 hover:border-zinc-300"
+                  >
+                    {cardFormat}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setCardTemplate(t => (t === "slip" ? "receipt" : "slip"))
+                    }
+                    className="cursor-pointer border border-zinc-200 px-2 py-1 font-mono text-[10px] uppercase text-zinc-600 hover:border-zinc-300"
+                  >
+                    {cardTemplate}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setCardStamp(curr => {
+                        const idx = STAMP_ORDER.indexOf(curr);
+                        return STAMP_ORDER[(idx + 1) % STAMP_ORDER.length]!;
+                      })
+                    }
+                    className="cursor-pointer border border-zinc-200 px-2 py-1 font-mono text-[10px] uppercase text-zinc-600 hover:border-zinc-300"
+                  >
+                    {STAMP_CONFIG[cardStamp].label}
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={!replyText.trim() && !activeQuestion.lastReply}
+                    onClick={handleExportCard}
+                    className="h-8 gap-1 px-2.5"
+                  >
+                    <DownloadIcon size={13} />
+                    <span>{exported ? "Exported PNG" : "PNG Card"}</span>
+                  </Button>
+
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={sendingReply || !replyText.trim()}
+                    onClick={() => void handleSendReply()}
+                    className="h-8 [--raise-bg:var(--color-blue-600)]"
+                  >
+                    {sendingReply ? "Sending..." : "Send Reply"}
+                  </Button>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
