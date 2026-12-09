@@ -203,7 +203,7 @@ export function InboxSchematic() {
               strokeWidth={2}
               className="shrink-0 text-zinc-400"
             />
-            <span className="truncate">trytoku.xyz/ask/snigdha</span>
+            <span className="truncate">trytoku.xyz/ask/deep</span>
           </span>
           <CornerFrame
             size="xs"

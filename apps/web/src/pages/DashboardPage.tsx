@@ -4,6 +4,7 @@ import { InboxManagerTab } from "@/components/dashboard/InboxManagerTab";
 import { LobbyMatchTab } from "@/components/dashboard/LobbyMatchTab";
 import { SessionLauncherModal } from "@/components/dashboard/SessionLauncherModal";
 import GridCrosses from "@/components/layout/GridCrosses";
+import { Button } from "@/components/ui/button";
 import { loadDashboardHistory, type DashboardHistory } from "@/lib/dashboard";
 import {
   loadOrCreateIdentity,
@@ -22,56 +23,66 @@ import {
 } from "@/lib/presence";
 import { detectPushCapabilities, subscribeToWebPush } from "@/lib/push";
 import { fetchDirectInvites, type DecryptedDirectInvite } from "@/lib/share";
-import {
-  InboxIcon,
-  Link01Icon,
-  SparklesIcon,
-} from "@hugeicons/core-free-icons";
+import { InboxIcon, Link01Icon, Radar01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
-export type DashboardTabId = "chats" | "lobby" | "inbox";
-
-function parseTab(
-  raw: string | null,
-  defaultTab: DashboardTabId
-): DashboardTabId {
-  if (raw === "lobby" || raw === "inbox" || raw === "chats") return raw;
-  return defaultTab;
-}
+export type DashboardTab = "chats" | "lobby" | "inbox";
 
 export default function DashboardPage({
   defaultTab = "chats",
 }: {
-  defaultTab?: DashboardTabId;
+  defaultTab?: DashboardTab;
 }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const explicitInbox = searchParams.get("inbox");
-  const activeTab = explicitInbox
+  const tabParam = searchParams.get("tab");
+  const activeTab: DashboardTab = explicitInbox
     ? "inbox"
-    : parseTab(searchParams.get("tab"), defaultTab);
+    : tabParam === "lobby" || tabParam === "inbox" || tabParam === "chats"
+      ? tabParam
+      : defaultTab;
 
   const [identity, setIdentity] = useState<BrowserIdentityState | null>(null);
   const [activeHandle, setActiveHandle] = useState<PublicHandleProfile | null>(
     null
   );
-  const [ghost, setGhost] = useState(false);
-
   const [history, setHistory] = useState<DashboardHistory>({
     peers: [],
     rooms: [],
   });
+  const [invites, setInvites] = useState<DecryptedDirectInvite[]>([]);
   const [presence, setPresence] = useState<DashboardPresenceSnapshot>({
     onlinePeers: {},
     rooms: {},
   });
-  const [invites, setInvites] = useState<DecryptedDirectInvite[]>([]);
-  const [launcherOpen, setLauncherOpen] = useState(false);
+  const [ghost, setGhost] = useState(false);
 
   const [pushArmed, setPushArmed] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
   const [pushNote, setPushNote] = useState<string | null>(null);
+
+  const [launcherOpen, setLauncherOpen] = useState(false);
+  const [guideDismissed, setGuideDismissed] = useState(() => {
+    try {
+      return (
+        window.localStorage.getItem("toku:onboarding:dismissed:v1") === "1"
+      );
+    } catch {
+      return false;
+    }
+  });
+
+  const dismissGuide = () => {
+    setGuideDismissed(true);
+    try {
+      window.localStorage.setItem("toku:onboarding:dismissed:v1", "1");
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
   const pushCaps = detectPushCapabilities();
 
   const refreshState = useCallback(async (idState: BrowserIdentityState) => {
@@ -152,7 +163,6 @@ export default function DashboardPage({
     if (!identity) return;
     setPushBusy(true);
     setPushNote(null);
-
     try {
       const res = await subscribeToWebPush(identity.keypair);
       if (res.subscribed) {
@@ -179,32 +189,54 @@ export default function DashboardPage({
   const handleReroll = async () => {
     if (identity) {
       await clearPresence(identity.keypair).catch(() => undefined);
+      try {
+        window.localStorage.removeItem(
+          `toku:dashboard:v1:${identity.pubKeyHash}`
+        );
+        window.localStorage.removeItem(
+          `toku:inbox:questions:v1:${identity.pubKeyHash}`
+        );
+        window.localStorage.removeItem(
+          `toku:owner-questions:v1:${identity.pubKeyHash}`
+        );
+      } catch {
+        // Ignore storage errors
+      }
     }
     const fresh = await rerollLocalIdentity();
     setIdentity(fresh);
     setActiveHandle(null);
-    setPushArmed(false);
-    setPushNote(null);
+    setInvites([]);
+    setHistory({ peers: [], rooms: [] });
     setGhost(false);
+    setPushArmed(false);
     void syncIdentityDirectory(fresh.keypair);
-    await refreshState(fresh);
   };
 
-  const setTab = (tab: DashboardTabId) => {
-    setSearchParams(tab === "chats" ? {} : { tab }, { replace: true });
+  const setTab = (next: DashboardTab) => {
+    if (next === "chats") {
+      setSearchParams({});
+    } else {
+      setSearchParams({ tab: next });
+    }
   };
 
   if (!identity) {
     return (
       <div className="px-6 py-12 md:px-10">
-        <div className="h-44 animate-pulse border border-zinc-200 bg-zinc-50/50" />
+        <div className="h-44 animate-pulse rounded-lg border border-zinc-200 bg-zinc-50/50" />
       </div>
     );
   }
 
+  const hasSessions =
+    history.peers.length > 0 || history.rooms.length > 0 || invites.length > 0;
+  const totalChatsCount =
+    history.peers.length + history.rooms.length + invites.length;
+
   return (
     <div className="divide-y-[0.5px] divide-zinc-300/50">
-      <section className="relative px-6 py-8 md:px-10">
+      <section className="relative px-6 py-7 md:px-10">
         <DashboardIdentityHeader
           identity={identity}
           activeHandle={activeHandle}
@@ -217,29 +249,70 @@ export default function DashboardPage({
           onEnablePush={() => void handleEnablePush()}
           onRerollIdentity={handleReroll}
           onOpenLauncher={() => setLauncherOpen(true)}
+          onClaimHandleClick={() => setTab("inbox")}
         />
         <GridCrosses />
       </section>
+
+      {!guideDismissed && !hasSessions && !activeHandle ? (
+        <section className="relative bg-zinc-50/50 px-6 py-3.5 md:px-10">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs text-zinc-600">
+              Start by claiming an{" "}
+              <button
+                type="button"
+                onClick={() => setTab("inbox")}
+                className="cursor-pointer font-medium text-blue-700 hover:underline"
+              >
+                @handle
+              </button>{" "}
+              or creating a{" "}
+              <button
+                type="button"
+                onClick={() => setLauncherOpen(true)}
+                className="cursor-pointer font-medium text-zinc-950 hover:underline"
+              >
+                1:1 DM or room
+              </button>
+              .
+            </p>
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              onClick={dismissGuide}
+            >
+              Hide
+            </Button>
+          </div>
+          <GridCrosses />
+        </section>
+      ) : null}
 
       <section className="relative px-6 py-6 md:px-10">
         <div
           role="tablist"
           aria-label="Dashboard sections"
-          className="mb-5 grid grid-cols-3 border border-zinc-200 bg-zinc-50/70 p-0.5"
+          className="mb-6 grid grid-cols-3 rounded-lg border border-zinc-200 bg-zinc-50/80 p-1"
         >
           <button
             type="button"
             role="tab"
             aria-selected={activeTab === "chats"}
             onClick={() => setTab("chats")}
-            className={`inline-flex cursor-pointer items-center justify-center gap-1.5 py-2 text-xs font-medium transition-colors duration-150 ${
+            className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md py-2 text-xs font-medium transition-colors duration-150 ${
               activeTab === "chats"
                 ? "bg-white text-zinc-950 shadow-xs [&_svg]:text-blue-600"
                 : "text-zinc-500 hover:text-zinc-900"
             }`}
           >
-            <HugeiconsIcon icon={Link01Icon} size={13} strokeWidth={1.8} />
+            <HugeiconsIcon icon={Link01Icon} size={14} strokeWidth={1.8} />
             <span>Chats &amp; Rooms</span>
+            {totalChatsCount > 0 ? (
+              <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[10px] font-medium text-zinc-600 tabular-nums">
+                {totalChatsCount}
+              </span>
+            ) : null}
           </button>
 
           <button
@@ -247,13 +320,13 @@ export default function DashboardPage({
             role="tab"
             aria-selected={activeTab === "lobby"}
             onClick={() => setTab("lobby")}
-            className={`inline-flex cursor-pointer items-center justify-center gap-1.5 py-2 text-xs font-medium transition-colors duration-150 ${
+            className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md py-2 text-xs font-medium transition-colors duration-150 ${
               activeTab === "lobby"
                 ? "bg-white text-zinc-950 shadow-xs [&_svg]:text-blue-600"
                 : "text-zinc-500 hover:text-zinc-900"
             }`}
           >
-            <HugeiconsIcon icon={SparklesIcon} size={13} strokeWidth={1.8} />
+            <HugeiconsIcon icon={Radar01Icon} size={14} strokeWidth={1.8} />
             <span>Open Lobby</span>
           </button>
 
@@ -262,18 +335,18 @@ export default function DashboardPage({
             role="tab"
             aria-selected={activeTab === "inbox"}
             onClick={() => setTab("inbox")}
-            className={`inline-flex cursor-pointer items-center justify-center gap-1.5 py-2 text-xs font-medium transition-colors duration-150 ${
+            className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md py-2 text-xs font-medium transition-colors duration-150 ${
               activeTab === "inbox"
                 ? "bg-white text-zinc-950 shadow-xs [&_svg]:text-blue-600"
                 : "text-zinc-500 hover:text-zinc-900"
             }`}
           >
-            <HugeiconsIcon icon={InboxIcon} size={13} strokeWidth={1.8} />
+            <HugeiconsIcon icon={InboxIcon} size={14} strokeWidth={1.8} />
             <span>Inbox &amp; Handle</span>
           </button>
         </div>
 
-        <div className="min-h-[420px]">
+        <div className="min-h-[380px]">
           {activeTab === "chats" ? (
             <ChatsRoomsTab
               identity={identity.keypair}

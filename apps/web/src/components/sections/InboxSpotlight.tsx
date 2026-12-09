@@ -81,7 +81,7 @@ const POW_LABELS: Record<PowStep, string> = {
 };
 
 const RECEIPT_BARS = [2, 4, 1, 3, 1, 5, 2, 1, 4, 3, 1, 3, 2, 4, 1];
-const HANDLE = "snigdha";
+const HANDLE = "deep";
 
 export default function InboxSpotlight() {
   const [selectedId, setSelectedId] = useState<string>(SAMPLES[0]!.id);

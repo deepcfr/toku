@@ -1,6 +1,7 @@
 import SiteLayout from "@/components/layout/SiteLayout";
 import { SoundEffects } from "@/components/ui/sound";
 import AskPage from "@/pages/AskPage";
+import ChannelStagingPage from "@/pages/ChannelStagingPage";
 import DashboardPage from "@/pages/DashboardPage";
 import HomePage from "@/pages/HomePage";
 import Lenis from "lenis";
@@ -47,10 +48,15 @@ export default function App() {
         <Route element={<SiteLayout showNavbar />}>
           <Route path="/" element={<HomePage />} />
         </Route>
-        <Route element={<SiteLayout />}>
+        <Route element={<SiteLayout wide />}>
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/lobby" element={<DashboardPage defaultTab="lobby" />} />
           <Route path="/ask/:handle" element={<AskPage />} />
+          <Route path="/dm/:token" element={<ChannelStagingPage isDm />} />
+          <Route
+            path="/room/:token"
+            element={<ChannelStagingPage isDm={false} />}
+          />
         </Route>
       </Routes>
     </SoundEffects>

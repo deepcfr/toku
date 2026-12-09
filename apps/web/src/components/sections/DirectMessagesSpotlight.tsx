@@ -87,8 +87,8 @@ const OPEN_LOBBY_POOL: readonly PeerProfile[] = [
     starterWhisper: "meet behind the library at 9 👀",
   },
   {
-    id: "snigdha-pool",
-    name: "Snigdha",
+    id: "deep-pool",
+    name: "Deep",
     topic: "midnight tea & books",
     token: "dm_4a92f1c8",
     safetyCode: "9B 11 · E4 30 · 5A C7",

@@ -23,14 +23,15 @@ Visual specification, layout geometry, typography, motion, and copywriting rules
 ## 2. Typography
 
 - **`Inter` (`font-sans`):** All UI labels, headlines, body copy, chips, links, buttons, route/URL pills, and UI micro-labels. Never render lowercase prose or UI phrases in monospace.
-- **`IBM Plex Mono` (`font-mono uppercase`):** Reserved strictly for uppercase technical eyebrows, protocol tags, hex fingerprints, and wire specs (`tabular-nums` for countdowns/timers).
-- **`Departure Mono` (`font-departure`):** Used sparingly for geometric brand wordmarks (`trytoku.xyz`), eyebrow indices (`02 / 1:1 Direct Messages`), and compact hex code readouts (`Safety Code` single-line `whitespace-nowrap`).
+- **`IBM Plex Mono` (`font-mono font-medium tracking-tight` / `tracking-tighter`):** Used for technical hashes, key fingerprints, wire specs, and telemetry (`font-medium` minimum with tight or tighter letter-spacing; never loose `tracking-[...]`; `tabular-nums` for countdowns/timers).
+- **`Departure Mono` (`font-departure tracking-tight uppercase`):** Used for geometric brand wordmarks (`trytoku.xyz`), uppercase section eyebrows (`02 / 1:1 Direct Messages`), badges (`@handle`, `Sealed X25519`), pairing codes, and single-line `Safety Code` readouts.
 
 ---
 
 ## 3. Structural Grid & Schematic Primitives
 
-- **Page Column:** Centered framed column (`minmax(0, 48rem)` in [SiteLayout.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/layout/SiteLayout.tsx)) flanked by `1.5rem` diagonal `10px` pinstripe gutters on `md+`, segmented horizontally by `0.5px` hairlines (`border-zinc-300/50`) with `9x9` `+` intersection markers ([GridCrosses.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/layout/GridCrosses.tsx)).
+- **Page Column:** Landing page `/` uses a centered framed column (`minmax(0, 48rem)` in [SiteLayout.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/layout/SiteLayout.tsx)); internal workspace pages (`/dashboard`, `/lobby`, `/ask/:handle`) expand via `wide` (`minmax(0, 68rem)`), flanked by `1.5rem` diagonal `10px` pinstripe gutters and `9x9` `+` intersection markers ([GridCrosses.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/layout/GridCrosses.tsx)).
+- **Peer Avatars:** Peer list rows and `/ask/:handle` headers render deterministic DiceBear `jonna-kids` SVGs ([key-identicon.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/ui/key-identicon.tsx)); the dashboard identity header omits any avatar icon before the user's key or `@handle`.
 - **Isometric CAD Mechanics:** `45deg / 30deg` projection helpers in [iso-kit.ts](file:///Users/deep/Dev/toku/apps/web/src/components/iso/iso-kit.ts), crisp `1px` vector lines, subtle directional shading, single `blue-600` active highlights, and `IntersectionObserver`-gated animation loops.
 - **`CornerFrame` (`xs | sm | md`, `solid | dashed`):** Selection boxes with corner anchor squares in [corner-frame.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/ui/corner-frame.tsx), including Hero's single-cursor mount trace (`animate`).
 - **Architectural Schematic Wells:** Sharp corners (`rounded-none`), `12px` low-opacity dot grid ([schematic-well.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/ui/schematic-well.tsx)), `6x6` hollow corner outline squares, Bayer ordered-dither dissolve overlays ([dm-iso.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/sections/direct-messages/dm-iso.tsx)), and delicate `1px` geometric sigils ([Schematics.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/sections/channel-modes/Schematics.tsx)).

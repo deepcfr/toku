@@ -8,9 +8,19 @@ import {
   type CardFormat,
   type CardTemplate,
 } from "@/components/sections/inbox-spotlight/card-export";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { CopyIcon, DownloadIcon } from "@/components/ui/morphing-icons";
-import { SchematicWell } from "@/components/ui/schematic-well";
 import {
   blockInboxSender,
   claimHandle,
@@ -85,8 +95,9 @@ export function InboxManagerTab({
   const [displayName, setDisplayName] = useState(
     activeHandle?.displayName ?? ""
   );
-  const [bio, setBio] = useState(activeHandle?.bio ?? "");
   const [claiming, setClaiming] = useState(false);
+  const [releaseOpen, setReleaseOpen] = useState(false);
+  const [blockOpen, setBlockOpen] = useState(false);
   const [handleError, setHandleError] = useState<string | null>(null);
   const [copiedAsk, setCopiedAsk] = useState(false);
 
@@ -130,7 +141,6 @@ export function InboxManagerTab({
         identity,
         handle: handleInput,
         displayName,
-        bio,
       });
       onHandleChanged(saved);
     } catch (err) {
@@ -151,7 +161,7 @@ export function InboxManagerTab({
       onHandleChanged(null);
       setHandleInput("");
       setDisplayName("");
-      setBio("");
+      setReleaseOpen(false);
     } catch (err) {
       setHandleError(
         err instanceof Error ? err.message : "Failed to release handle"
@@ -283,12 +293,12 @@ export function InboxManagerTab({
   };
 
   return (
-    <div className="space-y-5">
-      <SchematicWell className="p-4">
+    <div className="space-y-6">
+      <div className="rounded-lg border border-zinc-200 bg-zinc-50/40 p-4">
         <form onSubmit={e => void handleSaveHandle(e)} className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-zinc-500">
-              Your Unique @handle &amp; /ask Link
+            <p className="font-departure text-[10.5px] tracking-tight text-zinc-500 uppercase">
+              @handle &amp; /ask Link
             </p>
             {activeHandle ? (
               <div className="flex flex-wrap items-center gap-2">
@@ -331,14 +341,14 @@ export function InboxManagerTab({
             ) : null}
           </div>
 
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             <input
               type="text"
               maxLength={24}
               value={handleInput}
               onChange={e => setHandleInput(e.target.value)}
-              placeholder="@snigdha (3-24 chars)"
-              className="border border-zinc-200 bg-white px-3 py-1.5 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none"
+              placeholder="@deep (3-24 chars)"
+              className="rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none"
             />
             <input
               type="text"
@@ -346,39 +356,59 @@ export function InboxManagerTab({
               value={displayName}
               onChange={e => setDisplayName(e.target.value)}
               placeholder="Display name (optional)"
-              className="border border-zinc-200 bg-white px-3 py-1.5 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none"
-            />
-            <input
-              type="text"
-              maxLength={160}
-              value={bio}
-              onChange={e => setBio(e.target.value)}
-              placeholder="Prompt bio (optional)"
-              className="border border-zinc-200 bg-white px-3 py-1.5 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none"
+              className="rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none"
             />
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs text-zinc-500">
-              Used for both{" "}
+              Powers{" "}
               <strong className="font-medium text-zinc-900">
                 /ask/{handleInput.replace(/^@+/, "") || "handle"}
               </strong>{" "}
-              and 1:1 DM handle lookups.
+              and 1:1 lookups.
             </span>
 
             <div className="flex items-center gap-2">
               {activeHandle ? (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={claiming}
-                  onClick={() => void handleRelease()}
-                  className="text-red-600 hover:bg-red-50 hover:text-red-700"
-                >
-                  Release
-                </Button>
+                <AlertDialog open={releaseOpen} onOpenChange={setReleaseOpen}>
+                  <AlertDialogTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        disabled={claiming}
+                        className="text-red-600 hover:bg-red-50 hover:text-red-700"
+                      />
+                    }
+                  >
+                    Release
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>
+                        Release @{activeHandle.handle}?
+                      </AlertDialogTitle>
+                      <AlertDialogDescription>
+                        Visitors will no longer be able to reach /ask/
+                        {activeHandle.handle} until claimed again.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel disabled={claiming}>
+                        Cancel
+                      </AlertDialogCancel>
+                      <AlertDialogAction
+                        variant="destructive"
+                        disabled={claiming}
+                        onClick={() => void handleRelease()}
+                      >
+                        {claiming ? "Releasing..." : "Release handle"}
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
               ) : null}
               <Button
                 type="submit"
@@ -399,14 +429,14 @@ export function InboxManagerTab({
             <p className="text-xs text-red-600">{handleError}</p>
           ) : null}
         </form>
-      </SchematicWell>
+      </div>
 
       {inboxError ? <p className="text-xs text-red-600">{inboxError}</p> : null}
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-[0.95fr_1.05fr]">
         <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-zinc-500">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="font-departure text-[10.5px] tracking-tight text-zinc-500 uppercase">
               Questions ({questions.length})
             </p>
             <Button
@@ -428,13 +458,13 @@ export function InboxManagerTab({
           </div>
 
           {questions.length === 0 ? (
-            <div className="border border-dashed border-zinc-200 bg-zinc-50/40 px-4 py-6 text-xs leading-relaxed text-zinc-500">
+            <p className="py-4 text-xs text-zinc-400">
               {activeHandle
-                ? "Tap Fetch & Sweep to pull and decrypt new sealed questions. Payloads wipe from server RAM once fetched."
-                : "Claim a @handle above to receive sealed anonymous questions."}
-            </div>
+                ? "No questions yet. Share your /ask link or click Fetch & Sweep."
+                : "Claim a @handle above first."}
+            </p>
           ) : (
-            <div className="max-h-72 divide-y divide-zinc-200 overflow-y-auto border border-zinc-200 bg-white">
+            <div className="max-h-72 divide-y divide-zinc-200 overflow-y-auto rounded-lg border border-zinc-200 bg-white">
               {questions.map(item => {
                 const isSelected =
                   activeQuestion?.questionId === item.questionId;
@@ -457,19 +487,21 @@ export function InboxManagerTab({
                       <p className="line-clamp-2 text-xs font-medium text-zinc-950">
                         {item.question}
                       </p>
-                      <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.06em] text-zinc-400">
+                      <p className="mt-1 font-mono text-[10px] font-medium tracking-tighter text-zinc-400 uppercase">
                         Sender #{item.senderTag.slice(0, 8)}
                         {item.replied ? " · Replied" : ""}
                       </p>
                     </button>
-                    <button
+                    <Button
                       type="button"
+                      variant="ghost"
+                      size="icon-xs"
                       onClick={() => handleRemoveLocalQuestion(item.questionId)}
-                      className="cursor-pointer px-1 font-mono text-[10px] text-zinc-400 hover:text-red-600"
+                      className="text-zinc-400 hover:text-red-600"
                       title="Delete locally"
                     >
                       ×
-                    </button>
+                    </Button>
                   </div>
                 );
               })}
@@ -477,7 +509,7 @@ export function InboxManagerTab({
           )}
         </div>
 
-        <div className="space-y-3 border border-zinc-200 bg-white p-4">
+        <div className="space-y-3 rounded-lg border border-zinc-200 bg-white p-4">
           {!activeQuestion ? (
             <div className="flex h-full min-h-48 items-center justify-center text-center text-xs text-zinc-400">
               Select a decrypted question to reply anonymously or export a
@@ -487,7 +519,7 @@ export function InboxManagerTab({
             <>
               <div className="flex items-start justify-between gap-2 border-b border-zinc-100 pb-2.5">
                 <div className="min-w-0">
-                  <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-zinc-400">
+                  <p className="font-mono text-[10px] font-medium tracking-tighter text-zinc-400 uppercase">
                     Question · Sender #{activeQuestion.senderTag.slice(0, 8)}
                   </p>
                   <p className="mt-1 text-sm font-medium text-zinc-950">
@@ -495,15 +527,42 @@ export function InboxManagerTab({
                   </p>
                 </div>
 
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => void handleBlockSender(activeQuestion)}
-                  className="h-7 shrink-0 border-red-200 px-2 text-[11px] text-red-600 hover:bg-red-50"
-                >
-                  Block
-                </Button>
+                <AlertDialog open={blockOpen} onOpenChange={setBlockOpen}>
+                  <AlertDialogTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="sm"
+                        className="h-7 shrink-0 px-2.5 text-xs"
+                      />
+                    }
+                  >
+                    Block
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Block this sender?</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        Future anonymous notes from Sender #
+                        {activeQuestion.senderTag.slice(0, 8)} to @
+                        {activeHandle?.handle} will be rejected cleanly.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                      <AlertDialogAction
+                        variant="destructive"
+                        onClick={() => {
+                          setBlockOpen(false);
+                          void handleBlockSender(activeQuestion);
+                        }}
+                      >
+                        Block sender
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
               </div>
 
               <div className="space-y-2">
@@ -513,7 +572,7 @@ export function InboxManagerTab({
                   value={replyText}
                   onChange={e => setReplyText(e.target.value)}
                   placeholder="Write an anonymous answer (encrypted to their one-time key)..."
-                  className="w-full resize-none border border-zinc-200 bg-zinc-50/40 px-3 py-2 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-blue-600 focus:bg-white focus:outline-none"
+                  className="w-full resize-none rounded-md border border-zinc-200 bg-zinc-50/40 px-3 py-2 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-blue-600 focus:bg-white focus:outline-none"
                 />
 
                 {hasPii ? (
@@ -538,36 +597,42 @@ export function InboxManagerTab({
 
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <button
+                  <Button
                     type="button"
+                    variant="outline"
+                    size="xs"
                     onClick={() =>
                       setCardFormat(f => (f === "4:5" ? "9:16" : "4:5"))
                     }
-                    className="cursor-pointer border border-zinc-200 px-2 py-1 font-mono text-[10px] uppercase text-zinc-600 hover:border-zinc-300"
+                    className="font-mono text-[10px] font-medium tracking-tighter uppercase"
                   >
                     {cardFormat}
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
+                    variant="outline"
+                    size="xs"
                     onClick={() =>
                       setCardTemplate(t => (t === "slip" ? "receipt" : "slip"))
                     }
-                    className="cursor-pointer border border-zinc-200 px-2 py-1 font-mono text-[10px] uppercase text-zinc-600 hover:border-zinc-300"
+                    className="font-mono text-[10px] font-medium tracking-tighter uppercase"
                   >
                     {cardTemplate}
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
+                    variant="outline"
+                    size="xs"
                     onClick={() =>
                       setCardStamp(curr => {
                         const idx = STAMP_ORDER.indexOf(curr);
                         return STAMP_ORDER[(idx + 1) % STAMP_ORDER.length]!;
                       })
                     }
-                    className="cursor-pointer border border-zinc-200 px-2 py-1 font-mono text-[10px] uppercase text-zinc-600 hover:border-zinc-300"
+                    className="font-mono text-[10px] font-medium tracking-tighter uppercase"
                   >
                     {STAMP_CONFIG[cardStamp].label}
-                  </button>
+                  </Button>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">

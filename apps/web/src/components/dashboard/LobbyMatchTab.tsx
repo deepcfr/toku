@@ -1,6 +1,5 @@
 import { Button } from "@/components/ui/button";
 import { KeyIdenticon } from "@/components/ui/key-identicon";
-import { SchematicWell } from "@/components/ui/schematic-well";
 import { upsertDmPeerHistory } from "@/lib/dashboard";
 import {
   cancelQuickDmMatch,
@@ -14,8 +13,8 @@ import {
 import { createDirectDmSession, recordPublicRoomEntry } from "@/lib/sessions";
 import {
   ArrowRight02Icon,
+  Radar01Icon,
   RefreshIcon,
-  SparklesIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useCallback, useEffect, useState } from "react";
@@ -29,6 +28,12 @@ interface LobbyMatchTabProps {
   onRefreshDashboard: () => Promise<void>;
 }
 
+interface MatchedDmBanner {
+  peerName: string;
+  roomToken: string;
+  roomSecret: string;
+}
+
 export function LobbyMatchTab({
   identity,
   selfPubKeyHash,
@@ -36,37 +41,47 @@ export function LobbyMatchTab({
   onRefreshDashboard,
 }: LobbyMatchTabProps) {
   const navigate = useNavigate();
-
   const [snapshot, setSnapshot] = useState<OpenLobbySnapshot>({
     peers: [],
     rooms: [],
   });
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
+  const [discoverable, setDiscoverable] = useState(false);
   const [displayLabel, setDisplayLabel] = useState("Anonymous");
   const [topic, setTopic] = useState("");
-  const [discoverable, setDiscoverable] = useState(false);
-
   const [matchState, setMatchState] = useState<"idle" | "waiting" | "matched">(
     "idle"
   );
+  const [matchedBanner, setMatchedBanner] = useState<MatchedDmBanner | null>(
+    null
+  );
   const [busyPeerHash, setBusyPeerHash] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const applyLobbySnapshot = useCallback(
+    (next: OpenLobbySnapshot) => {
+      const selfCard = next.peers.find(p => p.pubKeyHash === selfPubKeyHash);
+      const others = next.peers.filter(p => p.pubKeyHash !== selfPubKeyHash);
+      setDiscoverable(Boolean(selfCard));
+      setSnapshot({
+        peers: selfCard ? [selfCard, ...others] : others,
+        rooms: next.rooms,
+      });
+    },
+    [selfPubKeyHash]
+  );
 
   const loadLobby = useCallback(async () => {
     try {
       const next = await fetchOpenLobby(30);
       setError(null);
-      setSnapshot({
-        peers: next.peers.filter(p => p.pubKeyHash !== selfPubKeyHash),
-        rooms: next.rooms,
-      });
+      applyLobbySnapshot(next);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load lobby");
     } finally {
       setLoading(false);
     }
-  }, [selfPubKeyHash]);
+  }, [applyLobbySnapshot]);
 
   useEffect(() => {
     let active = true;
@@ -75,10 +90,7 @@ export function LobbyMatchTab({
         const next = await fetchOpenLobby(30);
         if (!active) return;
         setError(null);
-        setSnapshot({
-          peers: next.peers.filter(p => p.pubKeyHash !== selfPubKeyHash),
-          rooms: next.rooms,
-        });
+        applyLobbySnapshot(next);
       } catch (err) {
         if (active) {
           setError(err instanceof Error ? err.message : "Failed to load lobby");
@@ -95,38 +107,24 @@ export function LobbyMatchTab({
       active = false;
       window.clearInterval(id);
     };
-  }, [selfPubKeyHash]);
+  }, [applyLobbySnapshot]);
 
   useEffect(() => {
     if (!discoverable || ghost) return;
-    let active = true;
-
-    const pushCard = async () => {
-      try {
-        await setDiscoverableInLobby({
-          identity,
-          discoverable: true,
-          ghost: false,
-          displayLabel: displayLabel.trim() || "Anonymous",
-          topic: topic.trim(),
-        });
-        if (active) void loadLobby();
-      } catch {
-        // Retry next interval
-      }
-    };
-
-    void pushCard();
-    const id = window.setInterval(() => void pushCard(), 15_000);
-
-    return () => {
-      active = false;
-      window.clearInterval(id);
+    const id = window.setInterval(() => {
       void setDiscoverableInLobby({
         identity,
-        discoverable: false,
-        ghost,
-      }).catch(() => undefined);
+        discoverable: true,
+        ghost: false,
+        displayLabel: displayLabel.trim() || "Anonymous",
+        topic: topic.trim(),
+      })
+        .then(() => loadLobby())
+        .catch(() => undefined);
+    }, 15_000);
+
+    return () => {
+      window.clearInterval(id);
     };
   }, [discoverable, ghost, identity, displayLabel, topic, loadLobby]);
 
@@ -155,10 +153,12 @@ export function LobbyMatchTab({
             creatorKey: res.creatorKey,
             lastTalkedAt: Date.now(),
           });
+          setMatchedBanner({
+            peerName: res.peer.displayLabel,
+            roomToken: res.roomToken,
+            roomSecret: res.roomSecret,
+          });
           await onRefreshDashboard();
-          navigate(
-            `/dm/${res.roomToken}#${encodeURIComponent(res.roomSecret)}`
-          );
         }
       } catch {
         // Retry quietly while waiting
@@ -178,12 +178,12 @@ export function LobbyMatchTab({
     topic,
     selfPubKeyHash,
     onRefreshDashboard,
-    navigate,
   ]);
 
   const handleToggleDiscoverable = async () => {
     if (ghost) return;
     const next = !discoverable;
+    setError(null);
     setDiscoverable(next);
     try {
       await setDiscoverableInLobby({
@@ -195,14 +195,16 @@ export function LobbyMatchTab({
       });
       await loadLobby();
     } catch (err) {
+      setDiscoverable(!next);
       setError(
-        err instanceof Error ? err.message : "Failed to update discoverability"
+        err instanceof Error ? err.message : "Failed to update pool status"
       );
     }
   };
 
   const handleStartQuickMatch = async () => {
     setError(null);
+    setMatchedBanner(null);
     setMatchState("waiting");
     try {
       const res = await startQuickDmMatch({
@@ -223,8 +225,12 @@ export function LobbyMatchTab({
           creatorKey: res.creatorKey,
           lastTalkedAt: Date.now(),
         });
+        setMatchedBanner({
+          peerName: res.peer.displayLabel,
+          roomToken: res.roomToken,
+          roomSecret: res.roomSecret,
+        });
         await onRefreshDashboard();
-        navigate(`/dm/${res.roomToken}#${encodeURIComponent(res.roomSecret)}`);
       }
     } catch (err) {
       setMatchState("idle");
@@ -271,191 +277,215 @@ export function LobbyMatchTab({
   };
 
   return (
-    <div className="space-y-5">
-      <SchematicWell className="p-4">
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-[1.15fr_0.85fr]">
-          <div className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-blue-700">
-                1:1 Quick Match
-              </p>
-              <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-zinc-400">
-                Identities hidden
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              <input
-                type="text"
-                maxLength={32}
-                value={displayLabel}
-                onChange={e => setDisplayLabel(e.target.value)}
-                placeholder="Display alias (e.g. Deep)"
-                className="border border-zinc-200 bg-white px-3 py-1.5 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none"
-              />
-              <input
-                type="text"
-                maxLength={60}
-                value={topic}
-                onChange={e => setTopic(e.target.value)}
-                placeholder="Topic (optional)"
-                className="border border-zinc-200 bg-white px-3 py-1.5 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none"
-              />
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              {matchState === "waiting" ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => void handleCancelMatch()}
-                  className="border-red-200 text-red-600 hover:bg-red-50"
-                >
-                  Searching 1:1 queue... Cancel
-                </Button>
-              ) : (
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() => void handleStartQuickMatch()}
-                  className="gap-1.5 [--raise-bg:var(--color-blue-600)]"
-                >
-                  <HugeiconsIcon
-                    icon={SparklesIcon}
-                    size={13}
-                    strokeWidth={1.8}
-                  />
-                  <span>Find random 1:1 match</span>
-                </Button>
-              )}
-
-              <button
-                type="button"
-                disabled={ghost}
-                onClick={() => void handleToggleDiscoverable()}
-                className={`inline-flex cursor-pointer items-center gap-1.5 border px-2.5 py-1.5 text-xs font-medium transition-colors ${
-                  ghost
-                    ? "cursor-not-allowed border-dashed border-zinc-200 bg-zinc-50 text-zinc-400"
-                    : discoverable
-                      ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                      : "border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300"
-                }`}
-              >
-                <span
-                  className={`size-2 rounded-full ${
-                    discoverable && !ghost ? "bg-emerald-500" : "bg-zinc-300"
-                  }`}
-                />
-                <span>
-                  {ghost
-                    ? "Hidden in Ghost Mode"
-                    : discoverable
-                      ? "Listed in Open Pool"
-                      : "List me in Open Pool"}
-                </span>
-              </button>
-            </div>
-          </div>
-
-          <div className="flex flex-col justify-between border border-dashed border-zinc-200 bg-white/80 p-3 text-xs leading-relaxed text-zinc-600">
-            <p className="font-mono text-[10px] uppercase tracking-[0.1em] text-zinc-500">
-              How pairing works
-            </p>
-            <p className="mt-1.5">
-              Quick Match pairs two waiting keys atomically into a fresh DM and
-              seals an X25519 invite directly in-app. Zero accounts or external
-              links needed.
-            </p>
-          </div>
+    <div className="space-y-6">
+      <div className="space-y-3 rounded-lg border border-zinc-200 bg-zinc-50/40 p-4">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          <input
+            type="text"
+            maxLength={32}
+            value={displayLabel}
+            onChange={e => setDisplayLabel(e.target.value)}
+            placeholder="Display alias (e.g. Deep)"
+            className="rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none"
+          />
+          <input
+            type="text"
+            maxLength={60}
+            value={topic}
+            onChange={e => setTopic(e.target.value)}
+            placeholder="Topic (optional)"
+            className="rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none"
+          />
         </div>
-      </SchematicWell>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {matchState === "waiting" ? (
+            <>
+              <Button
+                type="button"
+                variant="destructive"
+                size="sm"
+                onClick={() => void handleCancelMatch()}
+                className="h-8 px-3"
+              >
+                Cancel queue
+              </Button>
+              <span className="inline-flex h-8 items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 font-departure text-[10px] tracking-tight text-zinc-600 uppercase">
+                <span className="size-1.5 animate-pulse rounded-full bg-blue-600" />
+                Waiting in queue
+              </span>
+            </>
+          ) : (
+            <Button
+              type="button"
+              size="sm"
+              disabled={ghost}
+              onClick={() => void handleStartQuickMatch()}
+              className="h-8 gap-1.5 px-3 [--raise-bg:var(--color-blue-600)]"
+            >
+              <HugeiconsIcon icon={Radar01Icon} size={13} strokeWidth={1.8} />
+              <span>Find random 1:1 match</span>
+            </Button>
+          )}
+
+          <Button
+            type="button"
+            variant={discoverable && !ghost ? "default" : "outline"}
+            size="sm"
+            disabled={ghost}
+            onClick={() => void handleToggleDiscoverable()}
+            className={`h-8 gap-2 px-3 ${
+              discoverable && !ghost
+                ? "[--raise-bg:var(--color-emerald-600)]"
+                : ""
+            }`}
+          >
+            <span
+              className={`size-2 rounded-full ${
+                discoverable && !ghost ? "bg-white" : "bg-zinc-300"
+              }`}
+            />
+            <span>
+              {ghost
+                ? "Hidden in Ghost Mode"
+                : discoverable
+                  ? "Listed in Open Pool"
+                  : "List me in Open Pool"}
+            </span>
+          </Button>
+        </div>
+
+        {matchedBanner ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-emerald-200 bg-emerald-50/70 px-3 py-2">
+            <span className="text-xs font-medium text-emerald-900">
+              Matched with {matchedBanner.peerName}. Encrypted 1:1 DM ready.
+            </span>
+            <Button
+              type="button"
+              size="sm"
+              onClick={() =>
+                navigate(
+                  `/dm/${matchedBanner.roomToken}#${encodeURIComponent(matchedBanner.roomSecret)}`
+                )
+              }
+              className="h-7 gap-1 [--raise-bg:var(--color-blue-600)]"
+            >
+              <span>Open DM</span>
+              <HugeiconsIcon
+                icon={ArrowRight02Icon}
+                size={12}
+                strokeWidth={2}
+              />
+            </Button>
+          </div>
+        ) : null}
+      </div>
 
       {error ? <p className="text-xs text-red-600">{error}</p> : null}
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div className="space-y-2">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <div className="space-y-2.5">
           <div className="flex items-center justify-between">
-            <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-zinc-500">
-              Open Pool Peers ({snapshot.peers.length})
+            <p className="font-departure text-[10.5px] tracking-tight text-zinc-500 uppercase">
+              Open Pool ({snapshot.peers.length})
             </p>
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="xs"
               onClick={() => void loadLobby()}
-              className="inline-flex cursor-pointer items-center gap-1 font-mono text-[10px] uppercase text-zinc-500 hover:text-zinc-950"
+              className="gap-1 font-departure text-[10px] tracking-tight text-zinc-500 uppercase"
             >
               <HugeiconsIcon icon={RefreshIcon} size={11} strokeWidth={1.8} />
-              Refresh
-            </button>
+              <span>Refresh</span>
+            </Button>
           </div>
 
           {loading ? (
-            <div className="h-28 animate-pulse border border-zinc-200 bg-zinc-50/40" />
+            <div className="h-24 animate-pulse rounded-lg border border-zinc-200 bg-zinc-50/40" />
           ) : snapshot.peers.length === 0 ? (
-            <div className="border border-dashed border-zinc-200 bg-zinc-50/40 px-4 py-6 text-xs text-zinc-500">
-              No peers listed in the Open Pool right now. Toggle{" "}
-              <strong>List me in Open Pool</strong> or enter Random 1:1 Match.
-            </div>
+            <p className="py-4 text-xs text-zinc-400">
+              No peers listed right now.
+            </p>
           ) : (
-            <div className="divide-y divide-zinc-200 border border-zinc-200 bg-white">
-              {snapshot.peers.map(peer => (
-                <div
-                  key={peer.pubKeyHash}
-                  className="flex items-center justify-between gap-2.5 px-3.5 py-2.5"
-                >
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <KeyIdenticon
-                      pubKeyHash={peer.pubKeyHash}
-                      className="size-8"
-                    />
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <span
-                          className={`size-2 shrink-0 rounded-full ${
-                            peer.online ? "bg-emerald-500" : "bg-zinc-300"
-                          }`}
-                        />
-                        <span className="truncate text-sm font-medium text-zinc-950">
-                          {peer.displayLabel}
-                        </span>
-                      </div>
-                      <p className="truncate font-mono text-[10px] uppercase tracking-[0.06em] text-zinc-400">
-                        {peer.topic || `#${peer.pubKeyHash.slice(0, 8)}`}
-                      </p>
-                    </div>
-                  </div>
-
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={busyPeerHash === peer.pubKeyHash}
-                    onClick={() => void handleStartDmWithPeer(peer)}
+            <div className="divide-y divide-zinc-200 overflow-hidden rounded-lg border border-zinc-200 bg-white">
+              {snapshot.peers.map(peer => {
+                const isSelf = peer.pubKeyHash === selfPubKeyHash;
+                return (
+                  <div
+                    key={peer.pubKeyHash}
+                    className="flex items-center justify-between gap-2.5 px-3.5 py-2.5"
                   >
-                    {busyPeerHash === peer.pubKeyHash
-                      ? "Inviting..."
-                      : "Start DM"}
-                  </Button>
-                </div>
-              ))}
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <KeyIdenticon
+                        pubKeyHash={peer.pubKeyHash}
+                        className="size-8"
+                      />
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className={`size-2 shrink-0 rounded-full ${
+                              peer.online ? "bg-emerald-500" : "bg-zinc-300"
+                            }`}
+                          />
+                          <span className="truncate text-sm font-medium text-zinc-950">
+                            {peer.displayLabel}
+                          </span>
+                          {isSelf ? (
+                            <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-departure text-[9px] tracking-tight text-zinc-500 uppercase">
+                              You
+                            </span>
+                          ) : null}
+                        </div>
+                        <p className="truncate font-mono text-[10px] font-medium tracking-tighter text-zinc-400 uppercase">
+                          {peer.topic || `#${peer.pubKeyHash.slice(0, 8)}`}
+                        </p>
+                      </div>
+                    </div>
+
+                    {isSelf ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => void handleToggleDiscoverable()}
+                        className="text-zinc-500 hover:text-red-600"
+                      >
+                        Leave
+                      </Button>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={busyPeerHash === peer.pubKeyHash}
+                        onClick={() => void handleStartDmWithPeer(peer)}
+                      >
+                        {busyPeerHash === peer.pubKeyHash
+                          ? "Inviting..."
+                          : "Start DM"}
+                      </Button>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>
 
-        <div className="space-y-2">
-          <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-zinc-500">
+        <div className="space-y-2.5">
+          <p className="font-departure text-[10.5px] tracking-tight text-zinc-500 uppercase">
             Public Timed Rooms ({snapshot.rooms.length})
           </p>
 
           {loading ? (
-            <div className="h-28 animate-pulse border border-zinc-200 bg-zinc-50/40" />
+            <div className="h-24 animate-pulse rounded-lg border border-zinc-200 bg-zinc-50/40" />
           ) : snapshot.rooms.length === 0 ? (
-            <div className="border border-dashed border-zinc-200 bg-zinc-50/40 px-4 py-6 text-xs text-zinc-500">
-              No public group rooms active right now. Create a timed room and
-              opt in to list it here.
-            </div>
+            <p className="py-4 text-xs text-zinc-400">
+              No public rooms active right now.
+            </p>
           ) : (
-            <div className="divide-y divide-zinc-200 border border-zinc-200 bg-white">
+            <div className="divide-y divide-zinc-200 overflow-hidden rounded-lg border border-zinc-200 bg-white">
               {snapshot.rooms.map(room => (
                 <div
                   key={room.roomToken}
@@ -465,7 +495,7 @@ export function LobbyMatchTab({
                     <p className="truncate text-sm font-medium text-zinc-950">
                       {room.title}
                     </p>
-                    <p className="truncate font-mono text-[10px] uppercase tracking-[0.06em] text-zinc-500">
+                    <p className="truncate font-mono text-[10px] font-medium tracking-tighter text-zinc-500 uppercase tabular-nums">
                       {room.memberCount}/{room.maxParticipants} seats ·{" "}
                       {room.topic || "Open group"}
                     </p>

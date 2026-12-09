@@ -1,6 +1,16 @@
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { CornerFrame } from "@/components/ui/corner-frame";
-import { KeyIdenticon } from "@/components/ui/key-identicon";
 import type { BrowserIdentityState } from "@/lib/identity";
 import type { PublicHandleProfile } from "@/lib/inbox";
 import type { PushCapabilityState } from "@/lib/push";
@@ -26,6 +36,7 @@ interface DashboardIdentityHeaderProps {
   onEnablePush: () => void;
   onRerollIdentity: () => Promise<void>;
   onOpenLauncher: () => void;
+  onClaimHandleClick: () => void;
 }
 
 export function DashboardIdentityHeader({
@@ -40,48 +51,56 @@ export function DashboardIdentityHeader({
   onEnablePush,
   onRerollIdentity,
   onOpenLauncher,
+  onClaimHandleClick,
 }: DashboardIdentityHeaderProps) {
-  const [confirmReroll, setConfirmReroll] = useState(false);
+  const [rerollOpen, setRerollOpen] = useState(false);
   const [rerolling, setRerolling] = useState(false);
 
   const handleConfirmReroll = async () => {
     setRerolling(true);
     try {
       await onRerollIdentity();
-      setConfirmReroll(false);
+      setRerollOpen(false);
     } finally {
       setRerolling(false);
     }
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex items-center gap-3.5">
-          <KeyIdenticon pubKeyHash={identity.pubKeyHash} className="size-11" />
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-lg font-semibold tracking-tight text-zinc-950">
-                Key #{identity.pubKeyHash.slice(0, 8)}
-              </h1>
-              {activeHandle ? (
-                <Link to={`/ask/${activeHandle.handle}`}>
-                  <CornerFrame size="xs" variant="solid">
-                    <span className="font-mono text-[11px] uppercase tracking-[0.06em] text-blue-700">
-                      @{activeHandle.handle}
-                    </span>
-                  </CornerFrame>
-                </Link>
-              ) : (
-                <span className="border border-dashed border-zinc-300 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-zinc-500">
-                  No Handle Claimed
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Link
+            to="/"
+            className="font-departure text-base tracking-tight text-zinc-950 transition-opacity hover:opacity-70"
+          >
+            toku.
+          </Link>
+          <span className="text-zinc-300" aria-hidden="true">
+            /
+          </span>
+          <h1 className="text-lg font-semibold tracking-tight text-zinc-950">
+            {activeHandle
+              ? `@${activeHandle.handle}`
+              : `Key #${identity.pubKeyHash.slice(0, 8)}`}
+          </h1>
+          {activeHandle ? (
+            <Link to={`/ask/${activeHandle.handle}`}>
+              <CornerFrame size="xs" variant="solid">
+                <span className="font-departure text-[10.5px] tracking-tight text-blue-700 uppercase">
+                  /ask/{activeHandle.handle}
                 </span>
-              )}
-            </div>
-            <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-500">
-              Browser-Only Ed25519 + X25519 · Zero Accounts
-            </p>
-          </div>
+              </CornerFrame>
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={onClaimHandleClick}
+              className="cursor-pointer rounded-md border border-dashed border-zinc-300 bg-zinc-50/70 px-2 py-0.5 font-departure text-[10px] tracking-tight text-zinc-600 uppercase transition-colors hover:border-blue-400 hover:text-blue-700"
+            >
+              + Claim @handle
+            </button>
+          )}
         </div>
 
         <Button
@@ -89,7 +108,7 @@ export function DashboardIdentityHeader({
           size="lg"
           data-sound="open"
           onClick={onOpenLauncher}
-          className="h-9 gap-1 px-4 [--raise-bg:var(--color-blue-600)]"
+          className="h-9 gap-1.5 px-4 [--raise-bg:var(--color-blue-600)]"
         >
           <span className="tracking-tighter">New session</span>
           <HugeiconsIcon icon={ArrowRight02Icon} size={14} strokeWidth={2} />
@@ -97,15 +116,15 @@ export function DashboardIdentityHeader({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <button
+        <Button
           type="button"
+          variant={ghost ? "default" : "outline"}
+          size="sm"
           onClick={onToggleGhost}
           data-sound="select"
           aria-pressed={ghost}
-          className={`inline-flex cursor-pointer items-center gap-2 border px-2.5 py-1.5 text-xs font-medium transition-colors duration-150 ${
-            ghost
-              ? "border-zinc-950 bg-zinc-950 text-white"
-              : "border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300 hover:text-zinc-950"
+          className={`h-8 gap-2 px-3 ${
+            ghost ? "[--raise-bg:var(--color-zinc-900)]" : "text-zinc-800"
           }`}
         >
           <span
@@ -115,8 +134,8 @@ export function DashboardIdentityHeader({
                 : "bg-emerald-500"
             }`}
           />
-          <span>{ghost ? "Ghost Mode ON" : "Online (Visible)"}</span>
-        </button>
+          <span>{ghost ? "Ghost Mode ON" : "Online"}</span>
+        </Button>
 
         <Button
           type="button"
@@ -126,7 +145,7 @@ export function DashboardIdentityHeader({
             pushBusy || (!pushCaps.supported && !pushCaps.needsIosHomeScreen)
           }
           onClick={onEnablePush}
-          className="h-8 gap-1.5"
+          className="h-8 gap-1.5 px-3"
         >
           <HugeiconsIcon
             icon={Shield01Icon}
@@ -138,49 +157,50 @@ export function DashboardIdentityHeader({
             {pushBusy
               ? "Enabling..."
               : pushArmed
-                ? "Push Alerts Ready"
+                ? "Push Ready"
                 : pushCaps.needsIosHomeScreen
                   ? "iOS Push Guide"
-                  : "Enable Web Push"}
+                  : "Enable Push"}
           </span>
         </Button>
 
-        {confirmReroll ? (
-          <div className="inline-flex items-center gap-1.5 border border-red-200 bg-red-50/70 px-2.5 py-1">
-            <span className="text-[11px] font-medium text-red-700">
-              Replace keypair?
-            </span>
-            <button
-              type="button"
-              disabled={rerolling}
-              onClick={() => void handleConfirmReroll()}
-              className="cursor-pointer bg-red-600 px-2 py-0.5 text-[11px] font-medium text-white hover:bg-red-700"
-            >
-              {rerolling ? "Rotating..." : "Confirm"}
-            </button>
-            <button
-              type="button"
-              onClick={() => setConfirmReroll(false)}
-              className="cursor-pointer px-1.5 py-0.5 text-[11px] text-zinc-600 hover:text-zinc-950"
-            >
-              Cancel
-            </button>
-          </div>
-        ) : (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setConfirmReroll(true)}
-            className="h-8 gap-1.5"
+        <AlertDialog open={rerollOpen} onOpenChange={setRerollOpen}>
+          <AlertDialogTrigger
+            render={
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-8 gap-1.5 px-3"
+              />
+            }
           >
             <HugeiconsIcon icon={RefreshIcon} size={13} strokeWidth={1.8} />
             <span>Reroll key</span>
-          </Button>
-        )}
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Generate a new local keypair?</AlertDialogTitle>
+              <AlertDialogDescription>
+                This replaces your browser-only Ed25519 + X25519 keys and clears
+                saved chats, rooms, and handle sessions from this device.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={rerolling}>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                variant="destructive"
+                disabled={rerolling}
+                onClick={() => void handleConfirmReroll()}
+              >
+                {rerolling ? "Rotating..." : "Generate new key"}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
 
-        <span className="ml-auto hidden items-center gap-1 font-mono text-[10px] uppercase tracking-[0.08em] text-zinc-400 sm:inline-flex">
-          <HugeiconsIcon icon={Key01Icon} size={12} strokeWidth={1.8} />
+        <span className="ml-auto hidden items-center gap-1.5 font-mono text-[10px] font-medium tracking-tighter text-zinc-400 uppercase sm:inline-flex">
+          <HugeiconsIcon icon={Key01Icon} size={11} strokeWidth={1.8} />
           {identity.pubKeyHash.slice(0, 16)}
         </span>
       </div>
