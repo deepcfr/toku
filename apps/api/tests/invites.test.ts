@@ -204,7 +204,7 @@ describe("Identity Directory & Cross-Device Invites API", () => {
     });
 
     it("rate-limits pairing claim brute-force attempts at 5 req/min per IP", async () => {
-      const attackerIp = nextTestIp();
+      const attackerIp = `10.91.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250) + 1}`;
       const missingHash = await derivePairingLookupHash("ABCDEF");
 
       for (let i = 0; i < 5; i++) {

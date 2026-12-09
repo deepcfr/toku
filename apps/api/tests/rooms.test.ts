@@ -495,7 +495,7 @@ describe("Room HTTP API Lifecycle", () => {
       // cleanup
       await app.request(`/v1/api/rooms/${data.token}`, {
         method: "DELETE",
-        headers: { "x-creator-key": json.data.creatorKey },
+        headers: { "x-creator-key": data.creatorKey },
       });
     });
   });
