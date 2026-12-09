@@ -223,10 +223,21 @@ export default function AskPage() {
     <div className="divide-y-[0.5px] divide-zinc-300/50">
       <section className="relative px-6 py-10 md:px-10 md:py-12">
         <div className="mb-6 flex items-center justify-between gap-4">
-          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-zinc-500">
-            Anonymous Public Inbox
-          </p>
-          <span className="font-mono text-[11px] uppercase tracking-[0.1em] text-zinc-400">
+          <div className="flex items-center gap-2.5">
+            <Link
+              to="/"
+              className="font-departure text-sm tracking-tight text-zinc-950 transition-opacity hover:opacity-70"
+            >
+              toku.
+            </Link>
+            <span className="text-zinc-300" aria-hidden="true">
+              /
+            </span>
+            <p className="font-departure text-[10.5px] tracking-tight text-zinc-500 uppercase">
+              Anonymous Public Inbox
+            </p>
+          </div>
+          <span className="font-mono text-[11px] font-medium tracking-tighter text-zinc-400 uppercase">
             /ask/{normalizedHandle || "handle"}
           </span>
         </div>
@@ -247,7 +258,7 @@ export default function AskPage() {
           </SchematicWell>
         ) : !profile ? (
           <SchematicWell className="space-y-4 p-6">
-            <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-zinc-500">
+            <p className="font-departure text-[10.5px] tracking-tight text-zinc-500 uppercase">
               404 · Handle unclaimed
             </p>
             <h1 className="text-xl font-semibold tracking-tight text-zinc-950">
@@ -278,35 +289,29 @@ export default function AskPage() {
                       {profile.displayName || `@${profile.handle}`}
                     </h1>
                     <CornerFrame size="xs" variant="solid">
-                      <span className="font-mono text-[11px] uppercase tracking-[0.06em] text-blue-700">
+                      <span className="font-departure text-[11px] tracking-tight text-blue-700 uppercase">
                         @{profile.handle}
                       </span>
                     </CornerFrame>
                   </div>
-                  <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-500">
+                  <p className="mt-1 font-mono text-[11px] font-medium tracking-tighter text-zinc-500 uppercase">
                     Key Fingerprint #{profile.pubKeyHash.slice(0, 12)}
                   </p>
                 </div>
               </div>
 
-              <div className="inline-flex items-center gap-1.5 border border-zinc-200 bg-zinc-50 px-2.5 py-1">
+              <div className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-zinc-50 px-2.5 py-1">
                 <HugeiconsIcon
                   icon={Shield01Icon}
                   size={13}
                   strokeWidth={1.8}
                   className="text-blue-600"
                 />
-                <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-zinc-600">
+                <span className="font-departure text-[10px] tracking-tight text-zinc-600 uppercase">
                   Sealed X25519
                 </span>
               </div>
             </div>
-
-            {profile.bio ? (
-              <p className="max-w-xl text-sm leading-relaxed text-zinc-600">
-                {profile.bio}
-              </p>
-            ) : null}
 
             <SchematicWell className="p-5">
               {latestReceipt ? (
@@ -318,7 +323,7 @@ export default function AskPage() {
                         Encrypted & delivered to @{profile.handle}
                       </span>
                     </div>
-                    <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-500">
+                    <span className="font-mono text-[11px] font-medium tracking-tighter text-zinc-500 uppercase">
                       Receipt #{latestReceipt.replyPubKeyHash.slice(0, 10)}
                     </span>
                   </div>
@@ -352,7 +357,7 @@ export default function AskPage() {
                         </span>
                       </Button>
                     ) : (
-                      <span className="border border-blue-200 bg-blue-50 px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.08em] text-blue-700">
+                      <span className="border border-blue-200 bg-blue-50 px-2.5 py-1 font-departure text-[10.5px] tracking-tight text-blue-700 uppercase">
                         Push Alerts Armed
                       </span>
                     )}
@@ -404,7 +409,7 @@ export default function AskPage() {
                       >
                         Ask anything anonymously
                       </label>
-                      <span className="font-mono text-[11px] tabular-nums text-zinc-400">
+                      <span className="font-mono text-[11px] font-medium tracking-tighter text-zinc-400 tabular-nums">
                         {question.length}/600
                       </span>
                     </div>
@@ -424,7 +429,7 @@ export default function AskPage() {
                   ) : null}
 
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-500">
+                    <span className="font-mono text-[10.5px] font-medium tracking-tighter text-zinc-500 uppercase">
                       {STAGE_LABEL[stage]}
                     </span>
 
@@ -464,7 +469,7 @@ export default function AskPage() {
       <section className="relative px-6 py-8 md:px-10">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-zinc-500">
+            <p className="font-departure text-[10.5px] tracking-tight text-zinc-500 uppercase">
               Anonymous Reply Dead-Drops
             </p>
             <h2 className="mt-1 text-base font-medium text-zinc-950">
@@ -498,13 +503,13 @@ export default function AskPage() {
                 className="border border-zinc-200 bg-white p-4"
               >
                 <div className="mb-2 flex items-center justify-between gap-2">
-                  <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-blue-700">
+                  <span className="font-departure text-[10.5px] tracking-tight text-blue-700 uppercase">
                     @{item.handle} replied
                   </span>
                   <button
                     type="button"
                     onClick={() => handleWipeReceipt(item.replyPubKeyHash)}
-                    className="font-mono text-[10px] uppercase tracking-[0.08em] text-zinc-400 transition-colors hover:text-zinc-950"
+                    className="font-mono text-[10px] font-medium tracking-tighter text-zinc-400 uppercase transition-colors hover:text-zinc-950"
                   >
                     Clear receipt
                   </button>

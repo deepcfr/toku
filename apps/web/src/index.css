@@ -128,7 +128,7 @@
   kbd,
   samp,
   pre {
-    @apply font-mono font-medium;
+    @apply font-mono font-medium tracking-tight;
   }
 }
 

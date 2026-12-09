@@ -1,6 +1,5 @@
 import { Button } from "@/components/ui/button";
 import { KeyIdenticon } from "@/components/ui/key-identicon";
-import { SchematicWell } from "@/components/ui/schematic-well";
 import {
   removeDmPeerHistory,
   removeSavedRoomHistory,
@@ -155,20 +154,15 @@ export function ChatsRoomsTab({
   };
 
   return (
-    <div className="space-y-5">
-      <SchematicWell className="p-4">
+    <div className="space-y-6">
+      <div className="rounded-lg border border-zinc-200 bg-zinc-50/40 p-4">
         <form onSubmit={e => void handleJoinSubmit(e)} className="space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <label
-              htmlFor="dashboard-join-input"
-              className="font-mono text-[11px] uppercase tracking-[0.1em] text-zinc-500"
-            >
-              Join by link, pairing code, or @handle
-            </label>
-            <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-zinc-400">
-              #fragment stays local
-            </span>
-          </div>
+          <label
+            htmlFor="dashboard-join-input"
+            className="block font-departure text-[10.5px] tracking-tight text-zinc-500 uppercase"
+          >
+            Join by link, pairing code, or @handle
+          </label>
 
           <div className="flex flex-wrap gap-2">
             <input
@@ -176,8 +170,8 @@ export function ChatsRoomsTab({
               type="text"
               value={joinInput}
               onChange={e => setJoinInput(e.target.value)}
-              placeholder="Paste /dm/... link, XXX-XXX pairing code, rm_ token, or @snigdha"
-              className="min-w-0 flex-1 border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none"
+              placeholder="Paste /dm/... link, XXX-XXX pairing code, rm_ token, or @deep"
+              className="min-w-0 flex-1 rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none"
             />
             <Button
               type="submit"
@@ -197,16 +191,16 @@ export function ChatsRoomsTab({
             <p className="text-xs text-red-600">{joinError}</p>
           ) : null}
         </form>
-      </SchematicWell>
+      </div>
 
       {invites.length > 0 ? (
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-blue-700">
+            <p className="font-departure text-[10.5px] tracking-tight text-blue-700 uppercase">
               Sealed Direct Invites ({invites.length})
             </p>
           </div>
-          <div className="divide-y divide-zinc-200 border border-blue-200 bg-blue-50/25">
+          <div className="divide-y divide-zinc-200 overflow-hidden rounded-lg border border-blue-200 bg-blue-50/25">
             {invites.map(invite => (
               <div
                 key={invite.inviteId}
@@ -221,7 +215,7 @@ export function ChatsRoomsTab({
                     <p className="text-sm font-medium text-zinc-950">
                       {invite.isDm ? "1:1 Direct Message" : "Timed Group Room"}
                     </p>
-                    <p className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-zinc-500">
+                    <p className="font-mono text-[10.5px] font-medium tracking-tighter text-zinc-500 uppercase">
                       From #{invite.senderHash.slice(0, 10)} ·{" "}
                       {invite.token.slice(0, 11)}
                     </p>
@@ -256,17 +250,16 @@ export function ChatsRoomsTab({
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div className="space-y-2">
-          <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-zinc-500">
+          <p className="font-departure text-[10.5px] tracking-tight text-zinc-500 uppercase">
             Recent 1:1 DMs ({history.peers.length})
           </p>
 
           {history.peers.length === 0 ? (
-            <div className="border border-dashed border-zinc-200 bg-zinc-50/40 px-4 py-6 text-xs leading-relaxed text-zinc-500">
-              No saved 1:1 peers yet. Start a DM from New session, paste a
-              friend&apos;s @handle, or match in the Open Lobby.
-            </div>
+            <p className="py-4 text-xs text-zinc-400">
+              No saved 1:1 peers yet.
+            </p>
           ) : (
-            <div className="divide-y divide-zinc-200 border border-zinc-200 bg-white">
+            <div className="divide-y divide-zinc-200 overflow-hidden rounded-lg border border-zinc-200 bg-white">
               {history.peers.map(peer => {
                 const isOnline = Boolean(presence.onlinePeers[peer.peerHash]);
                 return (
@@ -290,7 +283,7 @@ export function ChatsRoomsTab({
                             {peer.displayLabel}
                           </span>
                         </div>
-                        <p className="font-mono text-[10px] uppercase tracking-[0.06em] text-zinc-400">
+                        <p className="font-mono text-[10px] font-medium tracking-tighter text-zinc-400 uppercase">
                           #{peer.peerHash.slice(0, 8)} ·{" "}
                           {isOnline ? "Online" : "Offline"}
                         </p>
@@ -307,17 +300,19 @@ export function ChatsRoomsTab({
                       >
                         {busyKey === peer.peerHash ? "Opening..." : "Chat"}
                       </Button>
-                      <button
+                      <Button
                         type="button"
+                        variant="ghost"
+                        size="icon-xs"
                         onClick={() => {
                           removeDmPeerHistory(selfPubKeyHash, peer.peerHash);
                           void onRefresh();
                         }}
-                        className="cursor-pointer px-1.5 py-1 font-mono text-[10px] uppercase text-zinc-400 hover:text-red-600"
+                        className="text-zinc-400 hover:text-red-600"
                         title="Remove from Dashboard history"
                       >
                         ×
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 );
@@ -327,17 +322,14 @@ export function ChatsRoomsTab({
         </div>
 
         <div className="space-y-2">
-          <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-zinc-500">
+          <p className="font-departure text-[10.5px] tracking-tight text-zinc-500 uppercase">
             Saved Rooms ({history.rooms.length})
           </p>
 
           {history.rooms.length === 0 ? (
-            <div className="border border-dashed border-zinc-200 bg-zinc-50/40 px-4 py-6 text-xs leading-relaxed text-zinc-500">
-              No active group rooms saved on this device. Timed rooms live 60s
-              to 7d with zero extension.
-            </div>
+            <p className="py-4 text-xs text-zinc-400">No saved rooms yet.</p>
           ) : (
-            <div className="divide-y divide-zinc-200 border border-zinc-200 bg-white">
+            <div className="divide-y divide-zinc-200 overflow-hidden rounded-lg border border-zinc-200 bg-white">
               {history.rooms.map(room => {
                 const live = presence.rooms[room.roomToken];
                 const isActive = live ? live.active : true;
@@ -366,7 +358,7 @@ export function ChatsRoomsTab({
                           {room.title}
                         </span>
                       </div>
-                      <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.06em] text-zinc-500">
+                      <div className="flex items-center gap-2 font-mono text-[10px] font-medium tracking-tighter text-zinc-500 uppercase tabular-nums">
                         <span className="inline-flex items-center gap-1">
                           <HugeiconsIcon
                             icon={Clock01Icon}
@@ -392,8 +384,10 @@ export function ChatsRoomsTab({
                       >
                         Enter
                       </Button>
-                      <button
+                      <Button
                         type="button"
+                        variant="ghost"
+                        size="icon-xs"
                         onClick={() => {
                           removeSavedRoomHistory(
                             selfPubKeyHash,
@@ -401,11 +395,11 @@ export function ChatsRoomsTab({
                           );
                           void onRefresh();
                         }}
-                        className="cursor-pointer px-1.5 py-1 font-mono text-[10px] uppercase text-zinc-400 hover:text-red-600"
+                        className="text-zinc-400 hover:text-red-600"
                         title="Remove from Dashboard history"
                       >
                         ×
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 );
