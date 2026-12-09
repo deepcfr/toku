@@ -19,7 +19,7 @@ const decode = new TextDecoder();
 
 let ipCounter = 10;
 function nextTestIp() {
-  return `10.99.${Math.floor(ipCounter / 250)}.${(ipCounter++ % 250) + 1}`;
+  return `10.98.${Math.floor(ipCounter / 250)}.${(ipCounter++ % 250) + 1}`;
 }
 
 function testRequest(
