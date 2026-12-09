@@ -353,7 +353,7 @@ export function InboxManagerTab({
               maxLength={160}
               value={bio}
               onChange={e => setBio(e.target.value)}
-              placeholder="Prompt bio (e.g. Ask anything)"
+              placeholder="Prompt bio (optional)"
               className="border border-zinc-200 bg-white px-3 py-1.5 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none"
             />
           </div>
