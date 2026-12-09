@@ -433,23 +433,23 @@ export function InboxManagerTab({
 
       {inboxError ? <p className="text-xs text-red-600">{inboxError}</p> : null}
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-[0.95fr_1.05fr]">
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="grid grid-cols-1 divide-y divide-zinc-200 overflow-hidden rounded-lg border border-zinc-200 bg-white md:grid-cols-[0.95fr_1.05fr] md:divide-x md:divide-y-0">
+        <div className="flex flex-col">
+          <div className="flex h-10 items-center justify-between border-b border-zinc-200 bg-zinc-50/60 px-4">
             <p className="font-departure text-[10.5px] tracking-tight text-zinc-500 uppercase">
               Questions ({questions.length})
             </p>
             <Button
               type="button"
-              variant="outline"
-              size="sm"
+              variant="ghost"
+              size="xs"
               disabled={!activeHandle || fetching}
               onClick={() => void handleFetchQuestions()}
-              className="h-7 gap-1 px-2.5 text-xs"
+              className="gap-1 font-departure text-[10px] tracking-tight text-zinc-500 uppercase"
             >
               <HugeiconsIcon
                 icon={RefreshIcon}
-                size={12}
+                size={11}
                 strokeWidth={1.8}
                 className={fetching ? "animate-spin" : ""}
               />
@@ -458,20 +458,20 @@ export function InboxManagerTab({
           </div>
 
           {questions.length === 0 ? (
-            <p className="py-4 text-xs text-zinc-400">
+            <div className="flex min-h-48 flex-1 items-center justify-center px-6 py-8 text-center text-xs text-zinc-400">
               {activeHandle
                 ? "No questions yet. Share your /ask link or click Fetch & Sweep."
                 : "Claim a @handle above first."}
-            </p>
+            </div>
           ) : (
-            <div className="max-h-72 divide-y divide-zinc-200 overflow-y-auto rounded-lg border border-zinc-200 bg-white">
+            <div className="max-h-80 divide-y divide-zinc-200 overflow-y-auto">
               {questions.map(item => {
                 const isSelected =
                   activeQuestion?.questionId === item.questionId;
                 return (
                   <div
                     key={item.questionId}
-                    className={`flex items-start justify-between gap-2 px-3 py-2.5 transition-colors ${
+                    className={`flex items-start justify-between gap-2 px-4 py-3 transition-colors ${
                       isSelected ? "bg-blue-50/60" : "hover:bg-zinc-50"
                     }`}
                   >
@@ -509,158 +509,168 @@ export function InboxManagerTab({
           )}
         </div>
 
-        <div className="space-y-3 rounded-lg border border-zinc-200 bg-white p-4">
-          {!activeQuestion ? (
-            <div className="flex h-full min-h-48 items-center justify-center text-center text-xs text-zinc-400">
-              Select a decrypted question to reply anonymously or export a
-              shareable PNG card.
-            </div>
-          ) : (
-            <>
-              <div className="flex items-start justify-between gap-2 border-b border-zinc-100 pb-2.5">
-                <div className="min-w-0">
-                  <p className="font-mono text-[10px] font-medium tracking-tighter text-zinc-400 uppercase">
-                    Question · Sender #{activeQuestion.senderTag.slice(0, 8)}
-                  </p>
-                  <p className="mt-1 text-sm font-medium text-zinc-950">
-                    {activeQuestion.question}
-                  </p>
+        <div className="flex flex-col">
+          <div className="flex h-10 items-center justify-between border-b border-zinc-200 bg-zinc-50/60 px-4">
+            <p className="font-departure text-[10.5px] tracking-tight text-zinc-500 uppercase">
+              Reply &amp; Export
+            </p>
+          </div>
+
+          <div className="flex flex-1 flex-col space-y-3 p-4">
+            {!activeQuestion ? (
+              <div className="flex h-full min-h-48 items-center justify-center text-center text-xs text-zinc-400">
+                Select a decrypted question to reply anonymously or export a
+                shareable PNG card.
+              </div>
+            ) : (
+              <>
+                <div className="flex items-start justify-between gap-2 border-b border-zinc-100 pb-2.5">
+                  <div className="min-w-0">
+                    <p className="font-mono text-[10px] font-medium tracking-tighter text-zinc-400 uppercase">
+                      Question · Sender #{activeQuestion.senderTag.slice(0, 8)}
+                    </p>
+                    <p className="mt-1 text-sm font-medium text-zinc-950">
+                      {activeQuestion.question}
+                    </p>
+                  </div>
+
+                  <AlertDialog open={blockOpen} onOpenChange={setBlockOpen}>
+                    <AlertDialogTrigger
+                      render={
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          size="sm"
+                          className="h-7 shrink-0 px-2.5 text-xs"
+                        />
+                      }
+                    >
+                      Block
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Block this sender?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          Future anonymous notes from Sender #
+                          {activeQuestion.senderTag.slice(0, 8)} to @
+                          {activeHandle?.handle} will be rejected cleanly.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction
+                          variant="destructive"
+                          onClick={() => {
+                            setBlockOpen(false);
+                            void handleBlockSender(activeQuestion);
+                          }}
+                        >
+                          Block sender
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
                 </div>
 
-                <AlertDialog open={blockOpen} onOpenChange={setBlockOpen}>
-                  <AlertDialogTrigger
-                    render={
-                      <Button
-                        type="button"
-                        variant="destructive"
-                        size="sm"
-                        className="h-7 shrink-0 px-2.5 text-xs"
+                <div className="space-y-2">
+                  <textarea
+                    rows={3}
+                    maxLength={500}
+                    value={replyText}
+                    onChange={e => setReplyText(e.target.value)}
+                    placeholder="Write an anonymous answer (encrypted to their one-time key)..."
+                    className="w-full resize-none rounded-md border border-zinc-200 bg-zinc-50/40 px-3 py-2 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-blue-600 focus:bg-white focus:outline-none"
+                  />
+
+                  {hasPii ? (
+                    <p className="inline-flex items-center gap-1.5 text-[11px] text-amber-700">
+                      <HugeiconsIcon
+                        icon={Alert02Icon}
+                        size={13}
+                        strokeWidth={1.8}
                       />
-                    }
-                  >
-                    Block
-                  </AlertDialogTrigger>
-                  <AlertDialogContent>
-                    <AlertDialogHeader>
-                      <AlertDialogTitle>Block this sender?</AlertDialogTitle>
-                      <AlertDialogDescription>
-                        Future anonymous notes from Sender #
-                        {activeQuestion.senderTag.slice(0, 8)} to @
-                        {activeHandle?.handle} will be rejected cleanly.
-                      </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                      <AlertDialogCancel>Cancel</AlertDialogCancel>
-                      <AlertDialogAction
-                        variant="destructive"
-                        onClick={() => {
-                          setBlockOpen(false);
-                          void handleBlockSender(activeQuestion);
-                        }}
-                      >
-                        Block sender
-                      </AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
-              </div>
+                      <span>
+                        Detected possible{" "}
+                        {pii.hasEmail ? "email" : "phone number"} in reply
+                        before exporting PNG.
+                      </span>
+                    </p>
+                  ) : null}
 
-              <div className="space-y-2">
-                <textarea
-                  rows={3}
-                  maxLength={500}
-                  value={replyText}
-                  onChange={e => setReplyText(e.target.value)}
-                  placeholder="Write an anonymous answer (encrypted to their one-time key)..."
-                  className="w-full resize-none rounded-md border border-zinc-200 bg-zinc-50/40 px-3 py-2 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-blue-600 focus:bg-white focus:outline-none"
-                />
-
-                {hasPii ? (
-                  <p className="inline-flex items-center gap-1.5 text-[11px] text-amber-700">
-                    <HugeiconsIcon
-                      icon={Alert02Icon}
-                      size={13}
-                      strokeWidth={1.8}
-                    />
-                    <span>
-                      Detected possible{" "}
-                      {pii.hasEmail ? "email" : "phone number"} in reply before
-                      exporting PNG.
-                    </span>
-                  </p>
-                ) : null}
-
-                {replySentNote ? (
-                  <p className="text-xs text-emerald-700">{replySentNote}</p>
-                ) : null}
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="xs"
-                    onClick={() =>
-                      setCardFormat(f => (f === "4:5" ? "9:16" : "4:5"))
-                    }
-                    className="font-mono text-[10px] font-medium tracking-tighter uppercase"
-                  >
-                    {cardFormat}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="xs"
-                    onClick={() =>
-                      setCardTemplate(t => (t === "slip" ? "receipt" : "slip"))
-                    }
-                    className="font-mono text-[10px] font-medium tracking-tighter uppercase"
-                  >
-                    {cardTemplate}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="xs"
-                    onClick={() =>
-                      setCardStamp(curr => {
-                        const idx = STAMP_ORDER.indexOf(curr);
-                        return STAMP_ORDER[(idx + 1) % STAMP_ORDER.length]!;
-                      })
-                    }
-                    className="font-mono text-[10px] font-medium tracking-tighter uppercase"
-                  >
-                    {STAMP_CONFIG[cardStamp].label}
-                  </Button>
+                  {replySentNote ? (
+                    <p className="text-xs text-emerald-700">{replySentNote}</p>
+                  ) : null}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={!replyText.trim() && !activeQuestion.lastReply}
-                    onClick={handleExportCard}
-                    className="h-8 gap-1 px-2.5"
-                  >
-                    <DownloadIcon size={13} />
-                    <span>{exported ? "Exported PNG" : "PNG Card"}</span>
-                  </Button>
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="xs"
+                      onClick={() =>
+                        setCardFormat(f => (f === "4:5" ? "9:16" : "4:5"))
+                      }
+                      className="font-mono text-[10px] font-medium tracking-tighter uppercase"
+                    >
+                      {cardFormat}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="xs"
+                      onClick={() =>
+                        setCardTemplate(t =>
+                          t === "slip" ? "receipt" : "slip"
+                        )
+                      }
+                      className="font-mono text-[10px] font-medium tracking-tighter uppercase"
+                    >
+                      {cardTemplate}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="xs"
+                      onClick={() =>
+                        setCardStamp(curr => {
+                          const idx = STAMP_ORDER.indexOf(curr);
+                          return STAMP_ORDER[(idx + 1) % STAMP_ORDER.length]!;
+                        })
+                      }
+                      className="font-mono text-[10px] font-medium tracking-tighter uppercase"
+                    >
+                      {STAMP_CONFIG[cardStamp].label}
+                    </Button>
+                  </div>
 
-                  <Button
-                    type="button"
-                    size="sm"
-                    disabled={sendingReply || !replyText.trim()}
-                    onClick={() => void handleSendReply()}
-                    className="h-8 [--raise-bg:var(--color-blue-600)]"
-                  >
-                    {sendingReply ? "Sending..." : "Send Reply"}
-                  </Button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={!replyText.trim() && !activeQuestion.lastReply}
+                      onClick={handleExportCard}
+                      className="h-8 gap-1 px-2.5"
+                    >
+                      <DownloadIcon size={13} />
+                      <span>{exported ? "Exported PNG" : "PNG Card"}</span>
+                    </Button>
+
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={sendingReply || !replyText.trim()}
+                      onClick={() => void handleSendReply()}
+                      className="h-8 [--raise-bg:var(--color-blue-600)]"
+                    >
+                      {sendingReply ? "Sending..." : "Send Reply"}
+                    </Button>
+                  </div>
                 </div>
-              </div>
-            </>
-          )}
+              </>
+            )}
+          </div>
         </div>
       </div>
     </div>

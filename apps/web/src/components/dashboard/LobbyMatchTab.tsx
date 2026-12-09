@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { KeyIdenticon } from "@/components/ui/key-identicon";
+import { StatusDot } from "@/components/ui/status-dot";
 import { upsertDmPeerHistory } from "@/lib/dashboard";
 import {
   cancelQuickDmMatch,
@@ -330,20 +331,15 @@ export function LobbyMatchTab({
 
           <Button
             type="button"
-            variant={discoverable && !ghost ? "default" : "outline"}
+            variant="outline"
             size="sm"
             disabled={ghost}
             onClick={() => void handleToggleDiscoverable()}
-            className={`h-8 gap-2 px-3 ${
-              discoverable && !ghost
-                ? "[--raise-bg:var(--color-emerald-600)]"
-                : ""
-            }`}
+            className="h-8 gap-2 px-3"
           >
-            <span
-              className={`size-2 rounded-full ${
-                discoverable && !ghost ? "bg-white" : "bg-zinc-300"
-              }`}
+            <StatusDot
+              active={discoverable && !ghost}
+              pulse={discoverable && !ghost}
             />
             <span>
               {ghost
@@ -383,9 +379,9 @@ export function LobbyMatchTab({
 
       {error ? <p className="text-xs text-red-600">{error}</p> : null}
 
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-        <div className="space-y-2.5">
-          <div className="flex items-center justify-between">
+      <div className="grid grid-cols-1 divide-y divide-zinc-200 overflow-hidden rounded-lg border border-zinc-200 bg-white md:grid-cols-2 md:divide-x md:divide-y-0">
+        <div className="flex flex-col">
+          <div className="flex h-10 items-center justify-between border-b border-zinc-200 bg-zinc-50/60 px-4">
             <p className="font-departure text-[10.5px] tracking-tight text-zinc-500 uppercase">
               Open Pool ({snapshot.peers.length})
             </p>
@@ -402,19 +398,19 @@ export function LobbyMatchTab({
           </div>
 
           {loading ? (
-            <div className="h-24 animate-pulse rounded-lg border border-zinc-200 bg-zinc-50/40" />
+            <div className="m-4 h-28 animate-pulse rounded-md bg-zinc-100/70" />
           ) : snapshot.peers.length === 0 ? (
-            <p className="py-4 text-xs text-zinc-400">
+            <div className="flex min-h-36 flex-1 items-center justify-center px-6 py-8 text-center text-xs text-zinc-400">
               No peers listed right now.
-            </p>
+            </div>
           ) : (
-            <div className="divide-y divide-zinc-200 overflow-hidden rounded-lg border border-zinc-200 bg-white">
+            <div className="divide-y divide-zinc-200">
               {snapshot.peers.map(peer => {
                 const isSelf = peer.pubKeyHash === selfPubKeyHash;
                 return (
                   <div
                     key={peer.pubKeyHash}
-                    className="flex items-center justify-between gap-2.5 px-3.5 py-2.5"
+                    className="flex items-center justify-between gap-2.5 px-4 py-3"
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
                       <KeyIdenticon
@@ -423,11 +419,7 @@ export function LobbyMatchTab({
                       />
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <span
-                            className={`size-2 shrink-0 rounded-full ${
-                              peer.online ? "bg-emerald-500" : "bg-zinc-300"
-                            }`}
-                          />
+                          <StatusDot active={peer.online} pulse={peer.online} />
                           <span className="truncate text-sm font-medium text-zinc-950">
                             {peer.displayLabel}
                           </span>
@@ -473,23 +465,25 @@ export function LobbyMatchTab({
           )}
         </div>
 
-        <div className="space-y-2.5">
-          <p className="font-departure text-[10.5px] tracking-tight text-zinc-500 uppercase">
-            Public Timed Rooms ({snapshot.rooms.length})
-          </p>
+        <div className="flex flex-col">
+          <div className="flex h-10 items-center justify-between border-b border-zinc-200 bg-zinc-50/60 px-4">
+            <p className="font-departure text-[10.5px] tracking-tight text-zinc-500 uppercase">
+              Public Timed Rooms ({snapshot.rooms.length})
+            </p>
+          </div>
 
           {loading ? (
-            <div className="h-24 animate-pulse rounded-lg border border-zinc-200 bg-zinc-50/40" />
+            <div className="m-4 h-28 animate-pulse rounded-md bg-zinc-100/70" />
           ) : snapshot.rooms.length === 0 ? (
-            <p className="py-4 text-xs text-zinc-400">
+            <div className="flex min-h-36 flex-1 items-center justify-center px-6 py-8 text-center text-xs text-zinc-400">
               No public rooms active right now.
-            </p>
+            </div>
           ) : (
-            <div className="divide-y divide-zinc-200 overflow-hidden rounded-lg border border-zinc-200 bg-white">
+            <div className="divide-y divide-zinc-200">
               {snapshot.rooms.map(room => (
                 <div
                   key={room.roomToken}
-                  className="flex items-center justify-between gap-2.5 px-3.5 py-2.5"
+                  className="flex items-center justify-between gap-2.5 px-4 py-3"
                 >
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium text-zinc-950">
