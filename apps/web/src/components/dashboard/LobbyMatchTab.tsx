@@ -275,12 +275,12 @@ export function LobbyMatchTab({
       <SchematicWell className="p-4">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-[1.15fr_0.85fr]">
           <div className="space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-blue-700">
-                1:1 Quick Match &amp; Discoverability
+                1:1 Quick Match
               </p>
               <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-zinc-400">
-                Identities stay hidden
+                Identities hidden
               </span>
             </div>
 
@@ -298,7 +298,7 @@ export function LobbyMatchTab({
                 maxLength={60}
                 value={topic}
                 onChange={e => setTopic(e.target.value)}
-                placeholder="Optional topic (crypto, late night...)"
+                placeholder="Topic (optional)"
                 className="border border-zinc-200 bg-white px-3 py-1.5 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none"
               />
             </div>
