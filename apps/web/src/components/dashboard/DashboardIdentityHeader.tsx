@@ -11,6 +11,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { CornerFrame } from "@/components/ui/corner-frame";
+import { EyeIcon } from "@/components/ui/morphing-icons";
+import { StatusDot } from "@/components/ui/status-dot";
 import type { BrowserIdentityState } from "@/lib/identity";
 import type { PublicHandleProfile } from "@/lib/inbox";
 import type { PushCapabilityState } from "@/lib/push";
@@ -101,6 +103,12 @@ export function DashboardIdentityHeader({
               + Claim @handle
             </button>
           )}
+          {ghost ? (
+            <span className="inline-flex items-center gap-1 rounded-md bg-zinc-900 px-2 py-0.5 font-departure text-[10px] tracking-tight text-zinc-100 uppercase">
+              <EyeIcon closed size={11} strokeWidth={2} />
+              <span>Hidden</span>
+            </span>
+          ) : null}
         </div>
 
         <Button
@@ -127,14 +135,17 @@ export function DashboardIdentityHeader({
             ghost ? "[--raise-bg:var(--color-zinc-900)]" : "text-zinc-800"
           }`}
         >
-          <span
-            className={`size-2 rounded-full ${
-              ghost
-                ? "border border-dashed border-zinc-400 bg-transparent"
-                : "bg-emerald-500"
-            }`}
-          />
-          <span>{ghost ? "Ghost Mode ON" : "Online"}</span>
+          {ghost ? (
+            <EyeIcon
+              closed
+              size={14}
+              strokeWidth={2}
+              className="text-zinc-200"
+            />
+          ) : (
+            <StatusDot active pulse />
+          )}
+          <span>{ghost ? "Ghost Mode" : "Online"}</span>
         </Button>
 
         <Button

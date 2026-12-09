@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { KeyIdenticon } from "@/components/ui/key-identicon";
+import { StatusDot } from "@/components/ui/status-dot";
 import {
   removeDmPeerHistory,
   removeSavedRoomHistory,
@@ -248,24 +249,26 @@ export function ChatsRoomsTab({
         </div>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div className="space-y-2">
-          <p className="font-departure text-[10.5px] tracking-tight text-zinc-500 uppercase">
-            Recent 1:1 DMs ({history.peers.length})
-          </p>
+      <div className="grid grid-cols-1 divide-y divide-zinc-200 overflow-hidden rounded-lg border border-zinc-200 bg-white md:grid-cols-2 md:divide-x md:divide-y-0">
+        <div className="flex flex-col">
+          <div className="flex h-10 items-center justify-between border-b border-zinc-200 bg-zinc-50/60 px-4">
+            <p className="font-departure text-[10.5px] tracking-tight text-zinc-500 uppercase">
+              Recent 1:1 DMs ({history.peers.length})
+            </p>
+          </div>
 
           {history.peers.length === 0 ? (
-            <p className="py-4 text-xs text-zinc-400">
+            <div className="flex min-h-36 flex-1 items-center justify-center px-6 py-8 text-center text-xs text-zinc-400">
               No saved 1:1 peers yet.
-            </p>
+            </div>
           ) : (
-            <div className="divide-y divide-zinc-200 overflow-hidden rounded-lg border border-zinc-200 bg-white">
+            <div className="divide-y divide-zinc-200">
               {history.peers.map(peer => {
                 const isOnline = Boolean(presence.onlinePeers[peer.peerHash]);
                 return (
                   <div
                     key={peer.peerHash}
-                    className="flex items-center justify-between gap-2.5 px-3.5 py-2.5"
+                    className="flex items-center justify-between gap-2.5 px-4 py-3"
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
                       <KeyIdenticon
@@ -274,11 +277,7 @@ export function ChatsRoomsTab({
                       />
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <span
-                            className={`size-2 shrink-0 rounded-full ${
-                              isOnline ? "bg-emerald-500" : "bg-zinc-300"
-                            }`}
-                          />
+                          <StatusDot active={isOnline} pulse={isOnline} />
                           <span className="truncate text-sm font-medium text-zinc-950">
                             {peer.displayLabel}
                           </span>
@@ -321,15 +320,19 @@ export function ChatsRoomsTab({
           )}
         </div>
 
-        <div className="space-y-2">
-          <p className="font-departure text-[10.5px] tracking-tight text-zinc-500 uppercase">
-            Saved Rooms ({history.rooms.length})
-          </p>
+        <div className="flex flex-col">
+          <div className="flex h-10 items-center justify-between border-b border-zinc-200 bg-zinc-50/60 px-4">
+            <p className="font-departure text-[10.5px] tracking-tight text-zinc-500 uppercase">
+              Saved Rooms ({history.rooms.length})
+            </p>
+          </div>
 
           {history.rooms.length === 0 ? (
-            <p className="py-4 text-xs text-zinc-400">No saved rooms yet.</p>
+            <div className="flex min-h-36 flex-1 items-center justify-center px-6 py-8 text-center text-xs text-zinc-400">
+              No saved rooms yet.
+            </div>
           ) : (
-            <div className="divide-y divide-zinc-200 overflow-hidden rounded-lg border border-zinc-200 bg-white">
+            <div className="divide-y divide-zinc-200">
               {history.rooms.map(room => {
                 const live = presence.rooms[room.roomToken];
                 const isActive = live ? live.active : true;
@@ -342,7 +345,7 @@ export function ChatsRoomsTab({
                 return (
                   <div
                     key={room.roomToken}
-                    className="flex items-center justify-between gap-2.5 px-3.5 py-2.5"
+                    className="flex items-center justify-between gap-2.5 px-4 py-3"
                   >
                     <div className="min-w-0 space-y-0.5">
                       <div className="flex items-center gap-1.5">
