@@ -6,16 +6,18 @@ export async function processTrackMessage(job: TrackMessageJob): Promise<void> {
   const ciphertext = Buffer.from(job.ciphertextHex, "hex");
   const iv = Buffer.from(job.ivHex, "hex");
   const createdAt = new Date(job.createdAt);
+  const burnAfterRead = Boolean(job.burn);
 
   try {
     await db.begin(async sql => {
       await sql`
-        INSERT INTO room_messages (room_token, message_id, ciphertext, iv, created_at)
+        INSERT INTO room_messages (room_token, message_id, ciphertext, iv, burn_after_read, created_at)
         VALUES (
           ${job.roomToken},
           ${job.msgId},
           ${ciphertext},
           ${iv},
+          ${burnAfterRead},
           ${createdAt}
         )
         ON CONFLICT (room_token, message_id) DO NOTHING
@@ -70,22 +72,44 @@ export async function processMarkDelivered(
 ): Promise<void> {
   const deliveredAt = new Date(job.deliveredAt);
 
-  const updated = await db`
-    UPDATE delivery_receipts
-    SET status = 'DELIVERED', delivered_at = ${deliveredAt}
-    WHERE room_token = ${job.roomToken}
-      AND message_id = ${job.msgId}
-      AND recipient_hash = ${job.recipientHash}
-      AND delivered_at IS NULL
-    RETURNING id
-  `;
+  const { updatedCount, burnedCount } = await db.begin(async sql => {
+    const updated = await sql`
+      UPDATE delivery_receipts
+      SET status = 'DELIVERED', delivered_at = ${deliveredAt}
+      WHERE room_token = ${job.roomToken}
+        AND message_id = ${job.msgId}
+        AND recipient_hash = ${job.recipientHash}
+        AND delivered_at IS NULL
+      RETURNING id
+    `;
+
+    const burned = await sql`
+      DELETE FROM room_messages m
+      WHERE m.room_token = ${job.roomToken}
+        AND m.message_id = ${job.msgId}
+        AND m.burn_after_read = TRUE
+        AND NOT EXISTS (
+          SELECT 1 FROM delivery_receipts dr
+          WHERE dr.room_token = m.room_token
+            AND dr.message_id = m.message_id
+            AND dr.status = 'PENDING'
+        )
+      RETURNING m.message_id
+    `;
+
+    return {
+      updatedCount: updated.length,
+      burnedCount: burned.length,
+    };
+  });
 
   logger.debug(
     {
       roomToken: job.roomToken,
       msgId: job.msgId,
       recipientHash: job.recipientHash,
-      rowsUpdated: updated.length,
+      rowsUpdated: updatedCount,
+      burned: burnedCount > 0,
     },
     "Updated delivery receipt status"
   );

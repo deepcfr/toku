@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { hexString } from "./shared";
 
 export const MIN_ROOM_DURATION_SECONDS = 60;
 export const MAX_ROOM_DURATION_SECONDS = 7 * 24 * 60 * 60;
@@ -44,7 +45,30 @@ export const purgeRoomSchema = z
   })
   .optional();
 
+// validates POST /rooms/:token/join req body
+export const joinRoomSchema = z.object({
+  passwordProof: z.string().min(1, "Password proof is required"),
+  identityPubHex: hexString(32, "identityPubHex"),
+  timestamp: z.number().int("Timestamp must be an integer"),
+  signatureHex: hexString(64, "signatureHex"),
+});
+
+// validates POST /rooms/:token/leave req body
+export const leaveRoomSchema = z.object({
+  identityPubHex: hexString(32, "identityPubHex"),
+  timestamp: z.number().int("Timestamp must be an integer"),
+  signatureHex: hexString(64, "signatureHex"),
+});
+
+// validates DELETE /rooms/:token/messages/:msgId params
+export const burnMessageParamsSchema = z.object({
+  token: z.string().min(1, "Room token is required"),
+  msgId: z.coerce.number().int().min(0).max(65_535),
+});
+
 export type CreateRoomBody = z.infer<typeof createRoomSchema>;
 export type VerifyPasswordBody = z.infer<typeof verifyPasswordSchema>;
 export type RoomTokenParams = z.infer<typeof roomTokenParamsSchema>;
 export type PurgeRoomBody = z.infer<typeof purgeRoomSchema>;
+export type JoinRoomBody = z.infer<typeof joinRoomSchema>;
+export type LeaveRoomBody = z.infer<typeof leaveRoomSchema>;

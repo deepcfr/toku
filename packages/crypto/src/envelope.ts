@@ -243,4 +243,16 @@ export const SignedAuthMessages = {
     `toku:inbox:reply:read:${replyPubKeyHash}:${timestamp}`,
   ackInboxReplies: (replyPubKeyHash: string, timestamp: number) =>
     `toku:inbox:reply:ack:${replyPubKeyHash}:${timestamp}`,
+  joinRoom: (pubKeyHash: string, roomToken: string, timestamp: number) =>
+    `toku:room:join:${pubKeyHash}:${roomToken}:${timestamp}`,
+  getRoomKeys: (pubKeyHash: string, roomToken: string, timestamp: number) =>
+    `toku:room:keys:${pubKeyHash}:${roomToken}:${timestamp}`,
+  leaveRoom: (pubKeyHash: string, roomToken: string, timestamp: number) =>
+    `toku:room:leave:${pubKeyHash}:${roomToken}:${timestamp}`,
+  burnRoomMessage: (
+    pubKeyHash: string,
+    roomToken: string,
+    msgId: number,
+    timestamp: number
+  ) => `toku:room:burn:${pubKeyHash}:${roomToken}:${msgId}:${timestamp}`,
 } as const;

@@ -46,6 +46,20 @@ export const connectionRegistry = {
     return rooms.has(roomToken);
   },
 
+  // closes all local sockets in a room (e.g. mutual purge or TTL expiry)
+  closeRoom(roomToken: string, code = 4410, reason = "Room purged"): void {
+    const room = rooms.get(roomToken);
+    if (!room) return;
+    for (const ws of room.values()) {
+      try {
+        ws.close(code, reason);
+      } catch {
+        // Ignore already-closed sockets
+      }
+    }
+    rooms.delete(roomToken);
+  },
+
   // wipes all active connections (clean teardown)
   clear(): void {
     rooms.clear();

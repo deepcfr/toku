@@ -56,7 +56,7 @@ export async function deliverCatchUpMessages(
         timestamp: BigInt(new Date(row.created_at).getTime()),
         iv: new Uint8Array(row.iv),
         cipherText: new Uint8Array(row.ciphertext),
-        burn: false,
+        burn: row.burn_after_read ?? false,
       });
       ws.send(frame as Uint8Array<ArrayBuffer>);
     }

@@ -5,6 +5,7 @@ import { workerQueue } from "../src/queue";
 import { connectRedis } from "../src/redis";
 import {
   queueOfflineMessage,
+  ROOM_PURGED_CONTROL,
   subscribeToRoom,
   unsubscribeFromRoom,
 } from "../src/services/messageService";
@@ -38,18 +39,22 @@ afterAll(async () => {
 function createMockSocket(): {
   ws: WSContext;
   sent: (string | ArrayBuffer | Uint8Array<ArrayBuffer>)[];
+  closed: { code?: number; reason?: string }[];
 } {
   const sent: (string | ArrayBuffer | Uint8Array<ArrayBuffer>)[] = [];
+  const closed: { code?: number; reason?: string }[] = [];
   const ws = {
     send(data: string | ArrayBuffer | Uint8Array<ArrayBuffer>) {
       sent.push(data);
     },
-    close() {},
+    close(code?: number, reason?: string) {
+      closed.push({ code, reason });
+    },
     readyState: 1,
     binaryType: "arraybuffer",
   } as unknown as WSContext;
 
-  return { ws, sent };
+  return { ws, sent, closed };
 }
 
 describe("WebSocket Gateway Subsystem", () => {
@@ -350,6 +355,17 @@ describe("WebSocket Gateway Subsystem", () => {
 
       await handleClose(testRoomToken, aliceHash);
       await handleClose(testRoomToken, bobHash);
+    });
+
+    it("closes active sockets with 4410 on ROOM_PURGED_CONTROL without forwarding control bytes", () => {
+      const sock = createMockSocket();
+      connectionRegistry.register("rm_purge_fanout", aliceHash, sock.ws);
+
+      dispatchToLocalRoom("rm_purge_fanout", ROOM_PURGED_CONTROL);
+
+      expect(sock.sent).toHaveLength(0);
+      expect(sock.closed).toEqual([{ code: 4410, reason: "Room purged" }]);
+      expect(connectionRegistry.hasRoom("rm_purge_fanout")).toBe(false);
     });
   });
 });

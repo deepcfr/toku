@@ -28,6 +28,7 @@ export const RateLimitAction = {
   INBOX_SUBMIT_HANDLE: "inbox_submit_handle",
   INBOX_OWNER: "inbox_owner",
   INBOX_REPLY: "inbox_reply",
+  ROOM_JOIN: "room_join",
 } as const;
 
 export type RateLimitAction =

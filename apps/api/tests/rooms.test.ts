@@ -1,8 +1,30 @@
 import { beforeAll, describe, expect, it } from "bun:test";
+import {
+  bytesToHex,
+  computePubKeyHash,
+  generateIdentityKeypair,
+  sign,
+  SignedAuthMessages,
+  toAgreementPublic,
+} from "@toku/crypto";
 import { RedisKeys } from "@toku/redis";
 import app from "../src/app";
 import { db } from "../src/db";
 import { connectRedis, redis } from "../src/redis";
+
+const utf8 = new TextEncoder();
+
+function signMsg(
+  kp: ReturnType<typeof generateIdentityKeypair>,
+  message: string
+) {
+  return bytesToHex(
+    sign({
+      identityPriv: kp.privateKey,
+      message: Uint8Array.from(utf8.encode(message)),
+    })
+  );
+}
 
 let testIpCounter = 1;
 function nextTestIp() {
@@ -473,7 +495,188 @@ describe("Room HTTP API Lifecycle", () => {
       // cleanup
       await app.request(`/v1/api/rooms/${data.token}`, {
         method: "DELETE",
-        headers: { "x-creator-key": data.creatorKey },
+        headers: { "x-creator-key": json.data.creatorKey },
+      });
+    });
+  });
+
+  describe("Room Join, Keyring, Leave & Message Burn (/join, /keys, /leave, /messages/:msgId)", () => {
+    it("authenticates join with password + signature, enforces DM capacity, supports keyring read/leave, and burns messages", async () => {
+      const alice = generateIdentityKeypair();
+      const bob = generateIdentityKeypair();
+      const eve = generateIdentityKeypair();
+      const aliceHash = await computePubKeyHash(alice.publicKey);
+      const bobHash = await computePubKeyHash(bob.publicKey);
+      const eveHash = await computePubKeyHash(eve.publicKey);
+
+      const createRes = await testRequest("/v1/api/rooms", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          passwordHash: "dm_secret_proof",
+          isDm: true,
+        }),
+      });
+      expect(createRes.status).toBe(201);
+      const dm = (await createRes.json()).data;
+
+      // Wrong password rejected even with valid signature
+      const badTs = Date.now();
+      const badJoin = await testRequest(`/v1/api/rooms/${dm.token}/join`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          passwordProof: "wrong",
+          identityPubHex: bytesToHex(alice.publicKey),
+          timestamp: badTs,
+          signatureHex: signMsg(
+            alice,
+            SignedAuthMessages.joinRoom(aliceHash, dm.token, badTs)
+          ),
+        }),
+      });
+      expect(badJoin.status).toBe(401);
+
+      // Alice joins twice (rejoin must stay idempotent without inflating count)
+      for (let i = 0; i < 2; i++) {
+        const ts = Date.now();
+        const res = await testRequest(`/v1/api/rooms/${dm.token}/join`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            passwordProof: "dm_secret_proof",
+            identityPubHex: bytesToHex(alice.publicKey),
+            timestamp: ts,
+            signatureHex: signMsg(
+              alice,
+              SignedAuthMessages.joinRoom(aliceHash, dm.token, ts)
+            ),
+          }),
+        });
+        expect(res.status).toBe(200);
+        const body = await res.json();
+        expect(body.data.room.memberCount).toBe(1);
+        expect(body.data.keyring[aliceHash]).toBe(
+          bytesToHex(toAgreementPublic(alice.publicKey))
+        );
+      }
+
+      // Bob joins (fills 2-seat DM)
+      const tsBob = Date.now();
+      const bobJoin = await testRequest(`/v1/api/rooms/${dm.token}/join`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          passwordProof: "dm_secret_proof",
+          identityPubHex: bytesToHex(bob.publicKey),
+          timestamp: tsBob,
+          signatureHex: signMsg(
+            bob,
+            SignedAuthMessages.joinRoom(bobHash, dm.token, tsBob)
+          ),
+        }),
+      });
+      expect(bobJoin.status).toBe(200);
+      const bobBody = await bobJoin.json();
+      expect(bobBody.data.room.memberCount).toBe(2);
+      expect(Object.keys(bobBody.data.keyring)).toHaveLength(2);
+
+      // Eve rejected at 409 ROOM_FULL
+      const tsEve = Date.now();
+      const eveJoin = await testRequest(`/v1/api/rooms/${dm.token}/join`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          passwordProof: "dm_secret_proof",
+          identityPubHex: bytesToHex(eve.publicKey),
+          timestamp: tsEve,
+          signatureHex: signMsg(
+            eve,
+            SignedAuthMessages.joinRoom(eveHash, dm.token, tsEve)
+          ),
+        }),
+      });
+      expect(eveJoin.status).toBe(409);
+
+      // Member reads keyring; non-member Eve gets 403
+      const tsKeys = Date.now();
+      const keysRes = await testRequest(`/v1/api/rooms/${dm.token}/keys`, {
+        headers: {
+          "x-toku-pub": bytesToHex(alice.publicKey),
+          "x-toku-ts": String(tsKeys),
+          "x-toku-sig": signMsg(
+            alice,
+            SignedAuthMessages.getRoomKeys(aliceHash, dm.token, tsKeys)
+          ),
+        },
+      });
+      expect(keysRes.status).toBe(200);
+
+      const tsEveKeys = Date.now();
+      const eveKeysRes = await testRequest(`/v1/api/rooms/${dm.token}/keys`, {
+        headers: {
+          "x-toku-pub": bytesToHex(eve.publicKey),
+          "x-toku-ts": String(tsEveKeys),
+          "x-toku-sig": signMsg(
+            eve,
+            SignedAuthMessages.getRoomKeys(eveHash, dm.token, tsEveKeys)
+          ),
+        },
+      });
+      expect(eveKeysRes.status).toBe(403);
+
+      // Seed a ciphertext row and burn via DELETE /messages/:msgId
+      await db`
+        INSERT INTO room_messages (room_token, message_id, ciphertext, iv, burn_after_read)
+        VALUES (${dm.token}, 77, '\\xdeadbeef'::bytea, '\\x00112233445566778899aabb'::bytea, true)
+      `;
+      const tsBurn = Date.now();
+      const burnRes = await testRequest(
+        `/v1/api/rooms/${dm.token}/messages/77`,
+        {
+          method: "DELETE",
+          headers: {
+            "x-toku-pub": bytesToHex(alice.publicKey),
+            "x-toku-ts": String(tsBurn),
+            "x-toku-sig": signMsg(
+              alice,
+              SignedAuthMessages.burnRoomMessage(
+                aliceHash,
+                dm.token,
+                77,
+                tsBurn
+              )
+            ),
+          },
+        }
+      );
+      expect(burnRes.status).toBe(200);
+      expect((await burnRes.json()).data.purged).toBe(true);
+
+      // Bob leaves cleanly -> count returns to 1
+      const tsLeave = Date.now();
+      const leaveRes = await testRequest(`/v1/api/rooms/${dm.token}/leave`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          identityPubHex: bytesToHex(bob.publicKey),
+          timestamp: tsLeave,
+          signatureHex: signMsg(
+            bob,
+            SignedAuthMessages.leaveRoom(bobHash, dm.token, tsLeave)
+          ),
+        }),
+      });
+      expect(leaveRes.status).toBe(200);
+      const metaAfterLeave = await (
+        await testRequest(`/v1/api/rooms/${dm.token}`)
+      ).json();
+      expect(metaAfterLeave.data.memberCount).toBe(1);
+
+      // Cleanup
+      await app.request(`/v1/api/rooms/${dm.token}`, {
+        method: "DELETE",
+        headers: { "x-creator-key": dm.creatorKey },
       });
     });
   });

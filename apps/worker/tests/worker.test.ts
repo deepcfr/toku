@@ -260,6 +260,51 @@ describe("Worker Subsystem (@toku/worker)", () => {
 
       await db`DELETE FROM push_subscriptions WHERE pub_key_hash = ${pubKeyHash}`;
     });
+
+    it("deletes burn_after_read room_messages rows once final delivery receipt settles", async () => {
+      if (!isDbAvailable) return;
+
+      const burnRoom = `rm_worker_burn_${Date.now()}`;
+      const burnRecipient = `rcp_burn_${Date.now()}`;
+      await db`
+        INSERT INTO rooms (token, expires_at, is_dm)
+        VALUES (${burnRoom}, NULL, true)
+      `;
+
+      await processTrackMessage({
+        type: "TRACK_MESSAGE",
+        roomToken: burnRoom,
+        msgId: 91,
+        ciphertextHex: "feedface",
+        ivHex: "123456789012345678901234",
+        recipientHashes: [burnRecipient],
+        burn: true,
+        createdAt: Date.now(),
+      });
+
+      const beforeAck = await db`
+        SELECT burn_after_read FROM room_messages
+        WHERE room_token = ${burnRoom} AND message_id = 91
+      `;
+      expect(beforeAck).toHaveLength(1);
+      expect(beforeAck[0]?.burn_after_read).toBe(true);
+
+      await processMarkDelivered({
+        type: "MARK_DELIVERED",
+        roomToken: burnRoom,
+        msgId: 91,
+        recipientHash: burnRecipient,
+        deliveredAt: Date.now(),
+      });
+
+      const afterAck = await db`
+        SELECT message_id FROM room_messages
+        WHERE room_token = ${burnRoom} AND message_id = 91
+      `;
+      expect(afterAck).toHaveLength(0);
+
+      await db`DELETE FROM rooms WHERE token = ${burnRoom}`;
+    });
   });
 
   afterAll(async () => {

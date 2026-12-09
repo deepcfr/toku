@@ -20,6 +20,71 @@ export interface AddRoomMemberInput extends RoomMemberKey {
   publicKeyBytes: string;
 }
 
+export type AddRoomMemberResult =
+  "joined" | "already_member" | "room_full" | "not_found";
+
+const ADD_MEMBER_LUA = `
+local roomKey = KEYS[1]
+local membersKey = KEYS[2]
+local keyringKey = KEYS[3]
+local pubKeyHash = ARGV[1]
+local publicKeyBytes = ARGV[2]
+
+local ttl = redis.call("TTL", roomKey)
+if ttl == -2 or ttl == 0 then
+  return "NOT_FOUND"
+end
+
+local already = redis.call("SISMEMBER", membersKey, pubKeyHash)
+local maxCap = tonumber(redis.call("HGET", roomKey, "max_participants") or "16")
+local currentCount = redis.call("SCARD", membersKey)
+
+if already == 0 and currentCount >= maxCap then
+  return "ROOM_FULL"
+end
+
+redis.call("SADD", membersKey, pubKeyHash)
+redis.call("HSET", keyringKey, pubKeyHash, publicKeyBytes)
+local nextCount = redis.call("SCARD", membersKey)
+redis.call("HSET", roomKey, "member_count", tostring(nextCount))
+
+if ttl > 0 then
+  redis.call("EXPIRE", roomKey, ttl)
+  redis.call("EXPIRE", membersKey, ttl)
+  redis.call("EXPIRE", keyringKey, ttl)
+end
+
+if already == 1 then
+  return "ALREADY_MEMBER"
+end
+return "JOINED"
+`;
+
+const REMOVE_MEMBER_LUA = `
+local roomKey = KEYS[1]
+local membersKey = KEYS[2]
+local keyringKey = KEYS[3]
+local pubKeyHash = ARGV[1]
+
+local ttl = redis.call("TTL", roomKey)
+if ttl == -2 or ttl == 0 then
+  return "NOT_FOUND"
+end
+
+redis.call("SREM", membersKey, pubKeyHash)
+redis.call("HDEL", keyringKey, pubKeyHash)
+local nextCount = redis.call("SCARD", membersKey)
+redis.call("HSET", roomKey, "member_count", tostring(nextCount))
+
+if ttl > 0 then
+  redis.call("EXPIRE", roomKey, ttl)
+  redis.call("EXPIRE", membersKey, ttl)
+  redis.call("EXPIRE", keyringKey, ttl)
+end
+
+return "REMOVED"
+`;
+
 export interface RoomMetadata {
   createdAt: number;
   memberCount: number;
@@ -120,55 +185,33 @@ export function createRoomStore(redis: RedisClientType) {
     await redis.del([roomKey, membersKey, keyringKey]);
   }
 
-  // add a member in the room
+  // add a member in the room atomically, preserving exact TTL and capacity
   async function addMember({
     roomToken,
     pubKeyHash,
     publicKeyBytes,
-  }: AddRoomMemberInput) {
+  }: AddRoomMemberInput): Promise<AddRoomMemberResult> {
     const { roomKey, membersKey, keyringKey } = getKeys(roomToken);
+    const res = String(
+      await redis.eval(ADD_MEMBER_LUA, {
+        keys: [roomKey, membersKey, keyringKey],
+        arguments: [pubKeyHash, publicKeyBytes],
+      })
+    );
 
-    // check the exact remaining seconds left on the core room bucket
-    // -1 = long-lived DM without expiry; -2 = missing/expired
-    const remainingTtl = await redis.ttl(roomKey);
-
-    if (remainingTtl === -2 || remainingTtl === 0) return;
-
-    const tx = redis
-      .multi()
-      .sAdd(membersKey, pubKeyHash)
-      .hIncrBy(roomKey, "member_count", 1)
-      .hSet(keyringKey, pubKeyHash, publicKeyBytes);
-
-    if (remainingTtl > 0) {
-      tx.expire(roomKey, remainingTtl)
-        .expire(membersKey, remainingTtl)
-        .expire(keyringKey, remainingTtl);
-    }
-
-    await tx.exec();
+    if (res === "ROOM_FULL") return "room_full";
+    if (res === "ALREADY_MEMBER") return "already_member";
+    if (res === "NOT_FOUND") return "not_found";
+    return "joined";
   }
 
   // remove member atomically
   async function removeMember({ roomToken, pubKeyHash }: RoomMemberKey) {
     const { roomKey, membersKey, keyringKey } = getKeys(roomToken);
-
-    const remainingTtl = await redis.ttl(roomKey);
-    if (remainingTtl === -2 || remainingTtl === 0) return;
-
-    const tx = redis
-      .multi()
-      .sRem(membersKey, pubKeyHash)
-      .hIncrBy(roomKey, "member_count", -1)
-      .hDel(keyringKey, pubKeyHash);
-
-    if (remainingTtl > 0) {
-      tx.expire(roomKey, remainingTtl)
-        .expire(membersKey, remainingTtl)
-        .expire(keyringKey, remainingTtl);
-    }
-
-    await tx.exec();
+    await redis.eval(REMOVE_MEMBER_LUA, {
+      keys: [roomKey, membersKey, keyringKey],
+      arguments: [pubKeyHash],
+    });
   }
 
   // fast O(1) check

@@ -18,6 +18,10 @@ import { redis } from "../redis";
 
 export type { TrackMessageJob, MarkDeliveredJob, SendPushJob, WorkerJob };
 
+export const ROOM_PURGED_CONTROL = new Uint8Array([
+  0x00, 0x50, 0x55, 0x52, 0x47, 0x45,
+]);
+
 // initialize the stores
 const pubSubStore = createPubSubStore(redis.pub, redis.sub);
 const offlineQueueStore = createOfflineQueueStore(redis.client);
@@ -87,6 +91,7 @@ export async function fetchPendingFromDb(pubKeyHash: string) {
             m.message_id,
             m.ciphertext,
             m.iv,
+            m.burn_after_read,
             m.created_at
         FROM delivery_receipts dr
         JOIN room_messages m

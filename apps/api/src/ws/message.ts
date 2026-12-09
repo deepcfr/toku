@@ -63,6 +63,7 @@ async function handleChat(
     ciphertextHex: bytesToHex(msg.cipherText),
     ivHex: bytesToHex(msg.iv),
     recipientHashes,
+    burn: msg.burn,
     createdAt: Number(msg.timestamp),
   });
 

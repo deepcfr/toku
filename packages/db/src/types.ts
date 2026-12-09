@@ -19,6 +19,7 @@ export interface RoomMessageRow {
   message_id: number;
   ciphertext: Buffer;
   iv: Buffer;
+  burn_after_read?: boolean;
   created_at: Date;
 }
 
@@ -73,6 +74,7 @@ export interface TrackMessageJob {
   ciphertextHex: string;
   ivHex: string;
   recipientHashes: string[];
+  burn?: boolean;
   createdAt: number;
 }
 
