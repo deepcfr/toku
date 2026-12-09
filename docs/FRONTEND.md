@@ -10,7 +10,7 @@ Frontend engineering guide for `@toku/client` ([apps/web](file:///Users/deep/Dev
 - **Core Libraries:** React 19, Vite 8, Tailwind CSS v4 (`@tailwindcss/vite`), `shadcn/ui` (`base-nova` / Base UI + HugeIcons), TanStack Query, React Router 7, Lenis smooth scroll, Hono RPC (`hc<ApiType>`).
 - **Dev & Preview Configuration ([vite.config.ts](file:///Users/deep/Dev/toku/apps/web/vite.config.ts)):**
   - Dev server runs on port `5173`, preview server on port `4173`.
-  - Both proxy `/v1/api` (HTTP + WebSockets) to `http://localhost:3000` and allow `.trycloudflare.com` host headers for local sharing tunnels.
+  - Both proxy `/v1/api` (HTTP + WebSockets) to `http://127.0.0.1:8080` (matching `@toku/env`'s default `PORT=8080`) and allow `.trycloudflare.com` host headers for local sharing tunnels.
 
 ---
 

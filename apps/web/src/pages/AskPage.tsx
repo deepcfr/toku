@@ -2,7 +2,12 @@ import GridCrosses from "@/components/layout/GridCrosses";
 import { Button } from "@/components/ui/button";
 import { CornerFrame } from "@/components/ui/corner-frame";
 import { KeyIdenticon } from "@/components/ui/key-identicon";
-import { CopyIcon, LockIcon } from "@/components/ui/morphing-icons";
+import { CopyIcon } from "@/components/ui/morphing-icons";
+import {
+  PastelLockIcon,
+  PastelMailboxIcon,
+  PastelShieldIcon,
+} from "@/components/ui/pastel-icons";
 import { SchematicWell } from "@/components/ui/schematic-well";
 import {
   enableAnonymousReplyPush,
@@ -22,7 +27,6 @@ import {
   ArrowRight02Icon,
   Key01Icon,
   Link01Icon,
-  Shield01Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
@@ -233,8 +237,9 @@ export default function AskPage() {
             <span className="text-zinc-300" aria-hidden="true">
               /
             </span>
-            <p className="font-departure text-[10.5px] tracking-tight text-zinc-500 uppercase">
-              Anonymous Public Inbox
+            <p className="inline-flex items-center gap-1.5 font-departure text-[10.5px] tracking-tight text-zinc-600 uppercase">
+              <PastelMailboxIcon size={13} />
+              <span>Anonymous Public Inbox</span>
             </p>
           </div>
           <span className="font-mono text-[11px] font-medium tracking-tighter text-zinc-400 uppercase">
@@ -301,12 +306,7 @@ export default function AskPage() {
               </div>
 
               <div className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-zinc-50 px-2.5 py-1">
-                <HugeiconsIcon
-                  icon={Shield01Icon}
-                  size={13}
-                  strokeWidth={1.8}
-                  className="text-blue-600"
-                />
+                <PastelShieldIcon size={13} active />
                 <span className="font-departure text-[10px] tracking-tight text-zinc-600 uppercase">
                   Sealed X25519
                 </span>
@@ -318,7 +318,7 @@ export default function AskPage() {
                 <div className="space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <LockIcon size={15} className="text-blue-600" />
+                      <PastelLockIcon size={15} />
                       <span className="text-sm font-medium text-zinc-950">
                         Encrypted & delivered to @{profile.handle}
                       </span>

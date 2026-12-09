@@ -22,6 +22,12 @@ import {
 import { Button } from "@/components/ui/button";
 import { CopyIcon, DownloadIcon } from "@/components/ui/morphing-icons";
 import {
+  PastelMailboxIcon,
+  PastelPlaneIcon,
+  PastelWarningTriangleIcon,
+  StatusShape,
+} from "@/components/ui/pastel-icons";
+import {
   blockInboxSender,
   claimHandle,
   fetchMyInboxQuestions,
@@ -31,11 +37,7 @@ import {
   type PublicHandleProfile,
 } from "@/lib/inbox";
 import { shareInviteLink } from "@/lib/share";
-import {
-  Alert02Icon,
-  ArrowUpRight01Icon,
-  RefreshIcon,
-} from "@hugeicons/core-free-icons";
+import { ArrowUpRight01Icon, RefreshIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
@@ -297,8 +299,9 @@ export function InboxManagerTab({
       <div className="rounded-lg border border-zinc-200 bg-zinc-50/40 p-4">
         <form onSubmit={e => void handleSaveHandle(e)} className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="font-departure text-[10.5px] tracking-tight text-zinc-500 uppercase">
-              @handle &amp; /ask Link
+            <p className="inline-flex items-center gap-1.5 font-departure text-[10.5px] tracking-tight text-zinc-600 uppercase">
+              <PastelMailboxIcon size={14} />
+              <span>@handle &amp; /ask Link</span>
             </p>
             {activeHandle ? (
               <div className="flex flex-wrap items-center gap-2">
@@ -436,8 +439,9 @@ export function InboxManagerTab({
       <div className="grid grid-cols-1 divide-y divide-zinc-200 overflow-hidden rounded-lg border border-zinc-200 bg-white md:grid-cols-[0.95fr_1.05fr] md:divide-x md:divide-y-0">
         <div className="flex flex-col">
           <div className="flex h-10 items-center justify-between border-b border-zinc-200 bg-zinc-50/60 px-4">
-            <p className="font-departure text-[10.5px] tracking-tight text-zinc-500 uppercase">
-              Questions ({questions.length})
+            <p className="inline-flex items-center gap-1.5 font-departure text-[10.5px] tracking-tight text-zinc-600 uppercase">
+              <PastelMailboxIcon size={13} />
+              <span>Questions ({questions.length})</span>
             </p>
             <Button
               type="button"
@@ -487,9 +491,15 @@ export function InboxManagerTab({
                       <p className="line-clamp-2 text-xs font-medium text-zinc-950">
                         {item.question}
                       </p>
-                      <p className="mt-1 font-mono text-[10px] font-medium tracking-tighter text-zinc-400 uppercase">
-                        Sender #{item.senderTag.slice(0, 8)}
-                        {item.replied ? " · Replied" : ""}
+                      <p className="mt-1 inline-flex items-center gap-1.5 font-mono text-[10px] font-medium tracking-tighter text-zinc-400 uppercase">
+                        <StatusShape
+                          variant={item.replied ? "online" : "relay"}
+                          size={8}
+                        />
+                        <span>
+                          Sender #{item.senderTag.slice(0, 8)}
+                          {item.replied ? " · Replied" : ""}
+                        </span>
                       </p>
                     </button>
                     <Button
@@ -511,8 +521,9 @@ export function InboxManagerTab({
 
         <div className="flex flex-col">
           <div className="flex h-10 items-center justify-between border-b border-zinc-200 bg-zinc-50/60 px-4">
-            <p className="font-departure text-[10.5px] tracking-tight text-zinc-500 uppercase">
-              Reply &amp; Export
+            <p className="inline-flex items-center gap-1.5 font-departure text-[10.5px] tracking-tight text-zinc-600 uppercase">
+              <PastelPlaneIcon size={13} />
+              <span>Reply &amp; Export</span>
             </p>
           </div>
 
@@ -539,13 +550,14 @@ export function InboxManagerTab({
                       render={
                         <Button
                           type="button"
-                          variant="destructive"
+                          variant="outline"
                           size="sm"
-                          className="h-7 shrink-0 px-2.5 text-xs"
+                          className="h-7 shrink-0 gap-1.5 border-rose-200 px-2.5 text-xs text-rose-700 hover:border-rose-300 hover:bg-rose-50/70"
                         />
                       }
                     >
-                      Block
+                      <StatusShape variant="blocked" size={9} />
+                      <span>Block</span>
                     </AlertDialogTrigger>
                     <AlertDialogContent>
                       <AlertDialogHeader>
@@ -584,11 +596,7 @@ export function InboxManagerTab({
 
                   {hasPii ? (
                     <p className="inline-flex items-center gap-1.5 text-[11px] text-amber-700">
-                      <HugeiconsIcon
-                        icon={Alert02Icon}
-                        size={13}
-                        strokeWidth={1.8}
-                      />
+                      <PastelWarningTriangleIcon size={14} />
                       <span>
                         Detected possible{" "}
                         {pii.hasEmail ? "email" : "phone number"} in reply

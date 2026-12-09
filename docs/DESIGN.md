@@ -15,7 +15,7 @@ Visual specification, layout geometry, typography, motion, and copywriting rules
   - Structural Hairlines: `0.5px` `zinc-300/50` and `1px` `zinc-200`
   - Primary Action Accent: `#2563eb` (`blue-600`) and `#3074fe` for active highlights, selection frames, and primary CTAs (`[--raise-bg:var(--color-blue-600)]`)
   - Secondary CTAs: Tactile raised white outline (`t-raise-outline`)
-  - Presence Status: Emerald (`emerald-500`) for active green dots; Zinc (`zinc-300`) for offline; dashed outline / muted zinc dot for Ghost Mode
+  - Presence & Status Shapes ([pastel-icons.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/ui/pastel-icons.tsx) + [status-dot.tsx](file:///Users/deep/Dev/toku/apps/web/src/components/ui/status-dot.tsx)): Bordered pastel geometric micro-shapes (`online` lime circle, `offline` silver diamond, `ghost` charcoal circle, `relay` blue circle, `timed` orange triangle, `blocked` rose hexagon) and duotone pastel icons (`PastelPlaneIcon`, `PastelBoltIcon`, `PastelMailboxIcon`, `PastelMegaphoneIcon`, `PastelShieldIcon`, `PastelKeyIcon`, `PastelLockIcon`, `PastelClockIcon`, `PastelWarningTriangleIcon`) used across light surfaces on `/` and workspace routes (`/dashboard`, `/lobby`, `/ask/:handle`, `/dm`, `/room`)
   - Destructive Accent: Red (`red-600`) reserved strictly for irreversible actions (`Purge`, burning timers, room wipes)
 
 ---

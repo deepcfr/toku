@@ -1,26 +1,20 @@
-/** Bordered lime presence beacon matching the CAD UI chrome. */
+import { StatusShape } from "@/components/ui/pastel-icons";
+
+/** Bordered pastel status shape: lime circle when online, silver diamond when offline. */
 export function StatusDot({
   active = true,
   pulse = true,
+  size = 8,
 }: {
   active?: boolean;
   pulse?: boolean;
+  size?: number;
 }) {
-  if (!active) {
-    return (
-      <span
-        aria-hidden="true"
-        className="inline-flex size-2 shrink-0 rounded-full border border-zinc-400 bg-zinc-200"
-      />
-    );
-  }
-
   return (
-    <span aria-hidden="true" className="relative flex size-2 shrink-0">
-      {pulse ? (
-        <span className="absolute inline-flex size-full animate-ping rounded-full border border-lime-600 bg-lime-400 opacity-75 motion-reduce:animate-none" />
-      ) : null}
-      <span className="inline-flex size-2 rounded-full border border-lime-600 bg-lime-400" />
-    </span>
+    <StatusShape
+      variant={active ? "online" : "offline"}
+      pulse={active && pulse}
+      size={size}
+    />
   );
 }

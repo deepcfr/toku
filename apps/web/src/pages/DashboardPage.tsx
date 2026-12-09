@@ -5,6 +5,12 @@ import { LobbyMatchTab } from "@/components/dashboard/LobbyMatchTab";
 import { SessionLauncherModal } from "@/components/dashboard/SessionLauncherModal";
 import GridCrosses from "@/components/layout/GridCrosses";
 import { Button } from "@/components/ui/button";
+import {
+  PastelBoltIcon,
+  PastelMailboxIcon,
+  PastelPlaneIcon,
+  PastelWarningTriangleIcon,
+} from "@/components/ui/pastel-icons";
 import { loadDashboardHistory, type DashboardHistory } from "@/lib/dashboard";
 import {
   loadOrCreateIdentity,
@@ -23,8 +29,6 @@ import {
 } from "@/lib/presence";
 import { detectPushCapabilities, subscribeToWebPush } from "@/lib/push";
 import { fetchDirectInvites, type DecryptedDirectInvite } from "@/lib/share";
-import { InboxIcon, Link01Icon, Radar01Icon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -45,6 +49,7 @@ export default function DashboardPage({
       : defaultTab;
 
   const [identity, setIdentity] = useState<BrowserIdentityState | null>(null);
+  const [identityError, setIdentityError] = useState<string | null>(null);
   const [activeHandle, setActiveHandle] = useState<PublicHandleProfile | null>(
     null
   );
@@ -114,12 +119,27 @@ export default function DashboardPage({
     let cancelled = false;
 
     async function boot() {
-      const idState = await loadOrCreateIdentity();
-      if (cancelled) return;
-      setIdentity(idState);
-      setGhost(getGhostMode(idState.pubKeyHash));
-      void syncIdentityDirectory(idState.keypair);
-      await refreshState(idState);
+      try {
+        const idState = await loadOrCreateIdentity();
+        if (cancelled) return;
+        setIdentityError(null);
+        setIdentity(idState);
+        setGhost(getGhostMode(idState.pubKeyHash));
+        void syncIdentityDirectory(idState.keypair);
+        await refreshState(idState);
+      } catch (err) {
+        if (cancelled) return;
+        const insecureContext =
+          typeof window !== "undefined" &&
+          (!window.isSecureContext || !globalThis.crypto?.subtle);
+        setIdentityError(
+          insecureContext
+            ? "Browser encryption (WebCrypto) requires HTTPS or localhost. On mobile, open toku via an https:// URL (such as a Cloudflare tunnel) instead of a plain http:// LAN IP."
+            : err instanceof Error
+              ? err.message
+              : "Failed to initialize browser keys."
+        );
+      }
     }
 
     void boot();
@@ -221,6 +241,24 @@ export default function DashboardPage({
     }
   };
 
+  if (identityError) {
+    return (
+      <div className="px-6 py-12 md:px-10">
+        <div className="space-y-3 rounded-lg border border-amber-200 bg-amber-50/50 p-5">
+          <div className="flex items-center gap-2">
+            <PastelWarningTriangleIcon size={16} />
+            <h1 className="text-sm font-semibold text-zinc-950">
+              Secure HTTPS context required
+            </h1>
+          </div>
+          <p className="text-xs leading-relaxed text-zinc-700">
+            {identityError}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   if (!identity) {
     return (
       <div className="px-6 py-12 md:px-10">
@@ -302,11 +340,11 @@ export default function DashboardPage({
             onClick={() => setTab("chats")}
             className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md py-2 text-xs font-medium transition-colors duration-150 ${
               activeTab === "chats"
-                ? "bg-white text-zinc-950 shadow-xs [&_svg]:text-blue-600"
+                ? "bg-white text-zinc-950 shadow-xs"
                 : "text-zinc-500 hover:text-zinc-900"
             }`}
           >
-            <HugeiconsIcon icon={Link01Icon} size={14} strokeWidth={1.8} />
+            <PastelPlaneIcon size={14} />
             <span>Chats &amp; Rooms</span>
             {totalChatsCount > 0 ? (
               <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[10px] font-medium text-zinc-600 tabular-nums">
@@ -322,11 +360,11 @@ export default function DashboardPage({
             onClick={() => setTab("lobby")}
             className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md py-2 text-xs font-medium transition-colors duration-150 ${
               activeTab === "lobby"
-                ? "bg-white text-zinc-950 shadow-xs [&_svg]:text-blue-600"
+                ? "bg-white text-zinc-950 shadow-xs"
                 : "text-zinc-500 hover:text-zinc-900"
             }`}
           >
-            <HugeiconsIcon icon={Radar01Icon} size={14} strokeWidth={1.8} />
+            <PastelBoltIcon size={14} />
             <span>Open Lobby</span>
           </button>
 
@@ -337,11 +375,11 @@ export default function DashboardPage({
             onClick={() => setTab("inbox")}
             className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md py-2 text-xs font-medium transition-colors duration-150 ${
               activeTab === "inbox"
-                ? "bg-white text-zinc-950 shadow-xs [&_svg]:text-blue-600"
+                ? "bg-white text-zinc-950 shadow-xs"
                 : "text-zinc-500 hover:text-zinc-900"
             }`}
           >
-            <HugeiconsIcon icon={InboxIcon} size={14} strokeWidth={1.8} />
+            <PastelMailboxIcon size={14} />
             <span>Inbox &amp; Handle</span>
           </button>
         </div>

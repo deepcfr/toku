@@ -1,5 +1,11 @@
 import { Button } from "@/components/ui/button";
 import { KeyIdenticon } from "@/components/ui/key-identicon";
+import {
+  PastelClockIcon,
+  PastelMegaphoneIcon,
+  PastelPlaneIcon,
+  StatusShape,
+} from "@/components/ui/pastel-icons";
 import { StatusDot } from "@/components/ui/status-dot";
 import {
   removeDmPeerHistory,
@@ -19,11 +25,7 @@ import {
   acknowledgeDirectInvite,
   type DecryptedDirectInvite,
 } from "@/lib/share";
-import {
-  ArrowRight02Icon,
-  Clock01Icon,
-  Link01Icon,
-} from "@hugeicons/core-free-icons";
+import { ArrowRight02Icon, Clock01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
@@ -197,8 +199,9 @@ export function ChatsRoomsTab({
       {invites.length > 0 ? (
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <p className="font-departure text-[10.5px] tracking-tight text-blue-700 uppercase">
-              Sealed Direct Invites ({invites.length})
+            <p className="inline-flex items-center gap-1.5 font-departure text-[10.5px] tracking-tight text-blue-700 uppercase">
+              <PastelMegaphoneIcon size={13} />
+              <span>Sealed Direct Invites ({invites.length})</span>
             </p>
           </div>
           <div className="divide-y divide-zinc-200 overflow-hidden rounded-lg border border-blue-200 bg-blue-50/25">
@@ -252,8 +255,9 @@ export function ChatsRoomsTab({
       <div className="grid grid-cols-1 divide-y divide-zinc-200 overflow-hidden rounded-lg border border-zinc-200 bg-white md:grid-cols-2 md:divide-x md:divide-y-0">
         <div className="flex flex-col">
           <div className="flex h-10 items-center justify-between border-b border-zinc-200 bg-zinc-50/60 px-4">
-            <p className="font-departure text-[10.5px] tracking-tight text-zinc-500 uppercase">
-              Recent 1:1 DMs ({history.peers.length})
+            <p className="inline-flex items-center gap-1.5 font-departure text-[10.5px] tracking-tight text-zinc-600 uppercase">
+              <PastelPlaneIcon size={13} />
+              <span>Recent 1:1 DMs ({history.peers.length})</span>
             </p>
           </div>
 
@@ -322,8 +326,9 @@ export function ChatsRoomsTab({
 
         <div className="flex flex-col">
           <div className="flex h-10 items-center justify-between border-b border-zinc-200 bg-zinc-50/60 px-4">
-            <p className="font-departure text-[10.5px] tracking-tight text-zinc-500 uppercase">
-              Saved Rooms ({history.rooms.length})
+            <p className="inline-flex items-center gap-1.5 font-departure text-[10.5px] tracking-tight text-zinc-600 uppercase">
+              <PastelClockIcon size={13} />
+              <span>Saved Rooms ({history.rooms.length})</span>
             </p>
           </div>
 
@@ -349,13 +354,18 @@ export function ChatsRoomsTab({
                   >
                     <div className="min-w-0 space-y-0.5">
                       <div className="flex items-center gap-1.5">
-                        <HugeiconsIcon
-                          icon={Link01Icon}
-                          size={12}
-                          strokeWidth={1.8}
-                          className={
-                            isActive ? "text-blue-600" : "text-zinc-400"
+                        <StatusShape
+                          variant={
+                            !isActive
+                              ? "offline"
+                              : remaining !== null && remaining < 300
+                                ? "timed"
+                                : "online"
                           }
+                          pulse={
+                            isActive && (remaining === null || remaining >= 300)
+                          }
+                          size={9}
                         />
                         <span className="truncate text-sm font-medium text-zinc-950">
                           {room.title}

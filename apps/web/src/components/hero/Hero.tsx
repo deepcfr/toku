@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { CornerFrame } from "@/components/ui/corner-frame";
-import { ArrowRight02Icon, InboxIcon } from "@hugeicons/core-free-icons";
+import { PastelMailboxIcon } from "@/components/ui/pastel-icons";
+import { ArrowRight02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Link } from "react-router-dom";
 import GridCrosses from "../layout/GridCrosses";
@@ -43,7 +44,7 @@ export default function Hero() {
 
             <Link to="/dashboard?tab=inbox">
               <Button variant="outline" size="lg" className="h-10 gap-1.5 px-4">
-                <HugeiconsIcon icon={InboxIcon} size={14} strokeWidth={2} />
+                <PastelMailboxIcon size={15} />
                 <span className="tracking-tighter">Claim inbox link</span>
               </Button>
             </Link>

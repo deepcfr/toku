@@ -6,12 +6,13 @@ import { CipherRevealText } from "@/components/ui/cipher-reveal-text";
 import { CornerFrame } from "@/components/ui/corner-frame";
 import { EncryptedText } from "@/components/ui/encrypted-text";
 import { CopyIcon, EyeIcon, LockIcon } from "@/components/ui/morphing-icons";
+import { PastelShieldIcon, StatusShape } from "@/components/ui/pastel-icons";
 import { SchematicWell } from "@/components/ui/schematic-well";
+import { StatusDot } from "@/components/ui/status-dot";
 import {
   Delete02Icon,
   RefreshIcon,
   SendToMobileIcon,
-  Shield01Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useEffect, useRef, useState } from "react";
@@ -423,10 +424,9 @@ export default function DirectMessagesSpotlight() {
 
                     <div className="flex items-center justify-between gap-2 rounded-md border border-zinc-200 bg-zinc-50/70 px-2.5 py-1.5">
                       <div className="flex min-w-0 items-center gap-2">
-                        <span
-                          className={`size-1.5 shrink-0 rounded-full ${
-                            purged ? "bg-red-600" : "bg-blue-600"
-                          }`}
+                        <StatusShape
+                          variant={purged ? "blocked" : "relay"}
+                          size={9}
                         />
                         <span className="truncate text-[12.5px] font-medium tracking-tight text-zinc-900">
                           trytoku.xyz/dm/{activePeer.token}
@@ -462,7 +462,7 @@ export default function DirectMessagesSpotlight() {
                         Anonymous 1:1 Match
                       </span>
                       <span className="inline-flex shrink-0 items-center gap-1.5 text-[10.5px] font-medium whitespace-nowrap text-blue-600">
-                        <span className="size-1.5 rounded-full bg-blue-600" />
+                        <StatusShape variant="ghost" size={8} />
                         Identity hidden
                       </span>
                     </div>
@@ -525,10 +525,10 @@ export default function DirectMessagesSpotlight() {
                             className="flex items-center justify-between gap-2 px-3"
                           >
                             <div className="flex min-w-0 items-center gap-2">
-                              <span
-                                className={`size-2 shrink-0 rounded-full ${
-                                  peer.online ? "bg-emerald-500" : "bg-zinc-300"
-                                }`}
+                              <StatusDot
+                                active={peer.online}
+                                pulse={peer.online}
+                                size={9}
                               />
                               <span className="shrink-0 text-[12px] font-semibold text-zinc-900">
                                 {peer.name}
@@ -567,11 +567,7 @@ export default function DirectMessagesSpotlight() {
                     Safety Code
                   </span>
                   <span className="inline-flex shrink-0 items-center gap-1 text-[10.5px] font-medium whitespace-nowrap text-emerald-600">
-                    <HugeiconsIcon
-                      icon={Shield01Icon}
-                      size={11}
-                      strokeWidth={2}
-                    />
+                    <PastelShieldIcon size={12} active={!purged} />
                     {purged ? "Cleared" : "Verified"}
                   </span>
                 </div>
@@ -706,16 +702,22 @@ export default function DirectMessagesSpotlight() {
                 {activePeer.anonymous ? "RANDOM 1:1 MATCH" : "PRIVATE 1:1 CHAT"}
               </span>
               <span className="inline-flex items-center gap-1.5 rounded border border-zinc-200 bg-white px-2 py-0.5 text-[10.5px] font-medium text-zinc-600">
-                <span
-                  className={`size-1.5 rounded-full ${
+                <StatusShape
+                  variant={
                     purged
-                      ? "bg-red-600"
+                      ? "blocked"
                       : blackout
-                        ? "bg-amber-500"
+                        ? "timed"
                         : ghostMode
-                          ? "border border-dashed border-zinc-500 bg-zinc-200"
-                          : "bg-emerald-500"
-                  }`}
+                          ? "ghost"
+                          : activePeer.online
+                            ? "online"
+                            : "offline"
+                  }
+                  pulse={
+                    !purged && !blackout && !ghostMode && activePeer.online
+                  }
+                  size={9}
                 />
                 {purged
                   ? "Session wiped"
@@ -738,10 +740,10 @@ export default function DirectMessagesSpotlight() {
                   ref={peerRef}
                   className="relative z-10 inline-flex items-center gap-1.5 rounded border border-zinc-200 bg-white px-2 py-1 text-[11px] font-medium text-zinc-900"
                 >
-                  <span
-                    className={`size-1.5 rounded-full ${
-                      activePeer.online ? "bg-emerald-500" : "bg-zinc-300"
-                    }`}
+                  <StatusDot
+                    active={activePeer.online}
+                    pulse={false}
+                    size={8}
                   />
                   <MiniIdenticon pattern="a" className="size-3.5" />
                   {activePeer.name}
@@ -762,12 +764,10 @@ export default function DirectMessagesSpotlight() {
                   ref={deepRef}
                   className="relative z-10 inline-flex items-center gap-1.5 rounded border border-zinc-200 bg-white px-2 py-1 text-[11px] font-medium text-zinc-900"
                 >
-                  <span
-                    className={`size-1.5 rounded-full ${
-                      ghostMode
-                        ? "border border-zinc-400 bg-zinc-200"
-                        : "bg-emerald-500"
-                    }`}
+                  <StatusShape
+                    variant={ghostMode ? "ghost" : "online"}
+                    pulse={false}
+                    size={8}
                   />
                   Deep
                   <MiniIdenticon pattern="b" className="size-3.5" />
