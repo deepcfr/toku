@@ -44,8 +44,10 @@ export default function App() {
   return (
     <SoundEffects>
       <Routes>
-        <Route element={<SiteLayout />}>
+        <Route element={<SiteLayout showNavbar />}>
           <Route path="/" element={<HomePage />} />
+        </Route>
+        <Route element={<SiteLayout />}>
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/lobby" element={<DashboardPage defaultTab="lobby" />} />
           <Route path="/ask/:handle" element={<AskPage />} />
