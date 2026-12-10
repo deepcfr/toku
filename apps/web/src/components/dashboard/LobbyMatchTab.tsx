@@ -351,8 +351,6 @@ export function LobbyMatchTab({
                 title: ghost
                   ? "Disable Ghost mode to appear in Open Pool"
                   : "List your anonymous card in Open Pool",
-                activeClassName:
-                  "bg-white text-zinc-950 shadow-[0_1px_1px_rgb(0_0_0/0.06)] ring-1 ring-emerald-300/90",
                 label: (
                   <>
                     <StatusDot
