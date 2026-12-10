@@ -20,6 +20,7 @@ import {
   StatusShape,
   type StatusShapeVariant,
 } from "@/components/ui/pastel-icons";
+import { VisibilitySwitch } from "@/components/ui/segmented-toggle";
 import type { ChannelSocketStatus } from "@/lib/channel-ws";
 import { cn } from "@/lib/utils";
 import {
@@ -228,27 +229,13 @@ export function ChannelHeader({
             <span className="hidden md:inline">Safety</span>
           </Button>
 
-          <Button
-            type="button"
-            variant={ghost ? "default" : "outline"}
-            size="sm"
-            onClick={onToggleGhost}
-            aria-pressed={ghost}
-            title="Toggle Ghost Mode (stay connected while appearing offline)"
-            className={cn(
-              "h-8 gap-1.5 px-2.5 text-xs",
-              ghost && "[--raise-bg:var(--color-zinc-900)]"
-            )}
-          >
-            <StatusShape
-              variant={ghost ? "ghost" : "online"}
-              pulse={false}
-              size={8}
-            />
-            <span className="hidden md:inline">
-              {ghost ? "Ghost" : "Visible"}
-            </span>
-          </Button>
+          <VisibilitySwitch
+            ghost={ghost}
+            compact
+            onChange={nextGhost => {
+              if (nextGhost !== ghost) onToggleGhost();
+            }}
+          />
 
           <Button
             type="button"

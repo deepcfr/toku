@@ -11,13 +11,12 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { CornerFrame } from "@/components/ui/corner-frame";
-import { EyeIcon } from "@/components/ui/morphing-icons";
 import {
   PastelKeyIcon,
   PastelShieldIcon,
   StatusShape,
 } from "@/components/ui/pastel-icons";
-import { StatusDot } from "@/components/ui/status-dot";
+import { VisibilitySwitch } from "@/components/ui/segmented-toggle";
 import type { BrowserIdentityState } from "@/lib/identity";
 import type { PublicHandleProfile } from "@/lib/inbox";
 import type { PushCapabilityState } from "@/lib/push";
@@ -124,29 +123,12 @@ export function DashboardIdentityHeader({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button
-          type="button"
-          variant={ghost ? "default" : "outline"}
-          size="sm"
-          onClick={onToggleGhost}
-          data-sound="select"
-          aria-pressed={ghost}
-          className={`h-8 gap-2 px-3 ${
-            ghost ? "[--raise-bg:var(--color-zinc-900)]" : "text-zinc-800"
-          }`}
-        >
-          {ghost ? (
-            <EyeIcon
-              closed
-              size={14}
-              strokeWidth={2}
-              className="text-zinc-200"
-            />
-          ) : (
-            <StatusDot active pulse size={8} />
-          )}
-          <span>{ghost ? "Ghost Mode" : "Online"}</span>
-        </Button>
+        <VisibilitySwitch
+          ghost={ghost}
+          onChange={nextGhost => {
+            if (nextGhost !== ghost) onToggleGhost();
+          }}
+        />
 
         <Button
           type="button"
