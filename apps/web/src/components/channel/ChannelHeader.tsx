@@ -11,7 +11,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { KeyIdenticon } from "@/components/ui/key-identicon";
-import { CopyIcon, EyeIcon } from "@/components/ui/morphing-icons";
 import {
   PastelBoltIcon,
   PastelClockIcon,
@@ -33,7 +32,6 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 interface ChannelHeaderProps {
-  token: string;
   isDm: boolean;
   isStrangerMatch: boolean;
   title: string;
@@ -43,23 +41,22 @@ interface ChannelHeaderProps {
   maxParticipants: number;
   expiresAt: number | null;
   ghost: boolean;
-  blackoutArmed: boolean;
   safetyOpen: boolean;
   purging: boolean;
   skipping: boolean;
-  copied: boolean;
   canPurge: boolean;
   onToggleGhost: () => void;
-  onToggleBlackout: () => void;
   onToggleSafety: () => void;
-  onCopyInvite: () => void;
   onSkipStranger?: () => void;
   onConfirmPurge: () => Promise<void>;
   onLeaveRoom?: () => void;
 }
 
-function formatCountdown(expiresAt: number | null, nowMs: number): string {
-  if (expiresAt === null) return "Persistent";
+function formatCountdown(
+  expiresAt: number | null,
+  nowMs: number
+): string | null {
+  if (expiresAt === null) return null;
   const remainingSec = Math.max(0, Math.floor((expiresAt - nowMs) / 1000));
   if (remainingSec < 60) return `${remainingSec}s left`;
   if (remainingSec < 3600) {
@@ -70,7 +67,7 @@ function formatCountdown(expiresAt: number | null, nowMs: number): string {
   if (remainingSec < 86_400) {
     const hrs = Math.floor(remainingSec / 3600);
     const mins = Math.floor((remainingSec % 3600) / 60);
-    return `${hrs}h ${mins}m`;
+    return `${hrs}h ${mins}m left`;
   }
   return `${Math.ceil(remainingSec / 86_400)}d left`;
 }
@@ -80,10 +77,10 @@ function resolveSocketShape(
   ghost: boolean
 ): { variant: StatusShapeVariant; pulse: boolean; label: string } {
   if (status === "purged") {
-    return { variant: "blocked", pulse: false, label: "Purged" };
+    return { variant: "blocked", pulse: false, label: "Ended" };
   }
   if (status === "closed") {
-    return { variant: "offline", pulse: false, label: "Disconnected" };
+    return { variant: "offline", pulse: false, label: "Offline" };
   }
   if (status === "connecting" || status === "reconnecting") {
     return {
@@ -93,13 +90,12 @@ function resolveSocketShape(
     };
   }
   if (ghost) {
-    return { variant: "ghost", pulse: false, label: "Ghost mode" };
+    return { variant: "ghost", pulse: false, label: "Ghost" };
   }
-  return { variant: "online", pulse: true, label: "Live relay" };
+  return { variant: "online", pulse: true, label: "Live" };
 }
 
 export function ChannelHeader({
-  token,
   isDm,
   isStrangerMatch,
   title,
@@ -109,16 +105,12 @@ export function ChannelHeader({
   maxParticipants,
   expiresAt,
   ghost,
-  blackoutArmed,
   safetyOpen,
   purging,
   skipping,
-  copied,
   canPurge,
   onToggleGhost,
-  onToggleBlackout,
   onToggleSafety,
-  onCopyInvite,
   onSkipStranger,
   onConfirmPurge,
   onLeaveRoom,
@@ -133,16 +125,18 @@ export function ChannelHeader({
   }, [expiresAt]);
 
   const shape = resolveSocketShape(socketStatus, ghost);
+  const countdown = formatCountdown(expiresAt, nowMs);
   const urgentTtl =
     expiresAt !== null && Math.max(0, expiresAt - nowMs) <= 60_000;
 
   return (
-    <header className="relative border-b-[0.5px] border-zinc-300/50 bg-white px-4 py-3.5 md:px-8">
+    <header className="relative border-b-[0.5px] border-zinc-300/50 bg-white px-4 py-3 md:px-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2.5">
           <Link
             to={isStrangerMatch ? "/lobby" : "/dashboard"}
             onClick={onLeaveRoom}
+            aria-label={isStrangerMatch ? "Back to Lobby" : "Back to Dashboard"}
           >
             <Button
               type="button"
@@ -156,7 +150,7 @@ export function ChannelHeader({
                 strokeWidth={1.8}
               />
               <span className="hidden sm:inline">
-                {isStrangerMatch ? "Lobby" : "Dashboard"}
+                {isStrangerMatch ? "Lobby" : "Back"}
               </span>
             </Button>
           </Link>
@@ -177,43 +171,50 @@ export function ChannelHeader({
             )}
 
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-2">
                 <h1 className="truncate text-sm font-semibold tracking-tight text-zinc-950">
                   {title}
                 </h1>
-                <span className="inline-flex items-center gap-1.5 rounded border border-zinc-200 bg-zinc-50 px-1.5 py-0.5 font-departure text-[9.5px] tracking-tight text-zinc-700 uppercase">
+                <span className="inline-flex items-center gap-1 rounded border border-zinc-200 bg-zinc-50 px-1.5 py-0.5 font-departure text-[9px] tracking-tight text-zinc-700 uppercase">
                   <StatusShape
                     variant={shape.variant}
                     pulse={shape.pulse}
-                    size={8}
+                    size={7}
                   />
                   <span>{shape.label}</span>
                 </span>
               </div>
 
-              <div className="mt-0.5 flex flex-wrap items-center gap-2 font-mono text-[10.5px] font-medium tracking-tight text-zinc-500">
-                <span className="truncate">{token}</span>
-                <span aria-hidden="true">·</span>
-                <span className="tabular-nums">
+              <div className="mt-0.5 flex items-center gap-1.5 text-[11px] font-medium text-zinc-500 tabular-nums">
+                <span>
                   {isDm
-                    ? `${Math.min(2, onlineCount)}/2 online`
-                    : `${onlineCount}/${maxParticipants} online`}
+                    ? `${Math.min(2, onlineCount)}/2 active`
+                    : `${onlineCount}/${maxParticipants} active`}
                 </span>
-                <span aria-hidden="true">·</span>
-                <span
-                  className={cn(
-                    "tabular-nums",
-                    urgentTtl && "font-semibold text-red-600"
-                  )}
-                >
-                  {formatCountdown(expiresAt, nowMs)}
-                </span>
+                {countdown ? (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span
+                      className={cn(urgentTtl && "font-semibold text-red-600")}
+                    >
+                      {countdown}
+                    </span>
+                  </>
+                ) : null}
               </div>
             </div>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
+          <VisibilitySwitch
+            ghost={ghost}
+            compact
+            onChange={nextGhost => {
+              if (nextGhost !== ghost) onToggleGhost();
+            }}
+          />
+
           <Button
             type="button"
             variant={safetyOpen ? "default" : "outline"}
@@ -226,47 +227,8 @@ export function ChannelHeader({
             )}
           >
             <PastelShieldIcon size={13} />
-            <span className="hidden md:inline">Safety</span>
+            <span className="hidden sm:inline">Safety</span>
           </Button>
-
-          <VisibilitySwitch
-            ghost={ghost}
-            compact
-            onChange={nextGhost => {
-              if (nextGhost !== ghost) onToggleGhost();
-            }}
-          />
-
-          <Button
-            type="button"
-            variant={blackoutArmed ? "default" : "outline"}
-            size="sm"
-            onClick={onToggleBlackout}
-            aria-pressed={blackoutArmed}
-            title="Veil messages whenever this window loses focus"
-            className={cn(
-              "h-8 gap-1.5 px-2.5 text-xs",
-              blackoutArmed && "[--raise-bg:var(--color-zinc-900)]"
-            )}
-          >
-            <EyeIcon closed={blackoutArmed} size={13} strokeWidth={1.9} />
-            <span className="hidden lg:inline">Blackout</span>
-          </Button>
-
-          {!isStrangerMatch ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={onCopyInvite}
-              className="h-8 gap-1.5 px-2.5 text-xs"
-            >
-              <CopyIcon size={13} />
-              <span className="hidden sm:inline">
-                {copied ? "Copied" : "Invite"}
-              </span>
-            </Button>
-          ) : null}
 
           {isStrangerMatch && onSkipStranger ? (
             <Button

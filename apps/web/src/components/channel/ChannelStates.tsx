@@ -2,38 +2,12 @@ import { Button } from "@/components/ui/button";
 import { CornerFrame } from "@/components/ui/corner-frame";
 import {
   PastelBoltIcon,
-  PastelShieldIcon,
   PastelWarningTriangleIcon,
   StatusShape,
 } from "@/components/ui/pastel-icons";
 import { ArrowRight02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Link } from "react-router-dom";
-
-export function BlackoutVeil() {
-  return (
-    <div
-      role="status"
-      aria-live="polite"
-      className="fixed inset-0 z-40 flex items-center justify-center bg-white/95 backdrop-blur-md"
-    >
-      <div className="max-w-sm rounded-lg border border-zinc-200 bg-white p-6 text-center shadow-sm">
-        <div className="mx-auto flex size-10 items-center justify-center rounded-md border border-zinc-200 bg-zinc-50">
-          <PastelShieldIcon size={18} />
-        </div>
-        <p className="mt-3 font-departure text-[10.5px] tracking-tight text-zinc-600 uppercase">
-          Window Blackout Guard
-        </p>
-        <p className="mt-1.5 text-sm font-medium text-zinc-950">
-          Messages hidden while this tab or window is out of focus.
-        </p>
-        <p className="mt-1 text-xs text-zinc-500">
-          Return focus to resume reading transparently.
-        </p>
-      </div>
-    </div>
-  );
-}
 
 export function StrangerMatchOverlay({
   topic,
@@ -58,12 +32,12 @@ export function StrangerMatchOverlay({
           Pairing over <CornerFrame size="xs">0xaa</CornerFrame> relay
         </h2>
         <p className="mt-1.5 text-xs leading-relaxed text-zinc-500">
-          As soon as another anonymous peer joins the queue, fresh X25519 keys
-          negotiate automatically.
+          Fresh X25519 keys negotiate automatically as soon as another peer
+          enters the queue.
         </p>
 
         {topic ? (
-          <p className="mt-3 inline-block rounded border border-zinc-200 bg-white px-2.5 py-0.5 font-mono text-[11px] font-medium tracking-tight text-zinc-700">
+          <p className="mt-3 inline-block rounded border border-zinc-200 bg-white px-2.5 py-0.5 text-[11px] font-medium text-zinc-700">
             Topic: {topic}
           </p>
         ) : null}

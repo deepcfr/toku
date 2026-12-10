@@ -30,7 +30,7 @@ export function PassphraseGate({
     e.preventDefault();
     const cleaned = secretInput.trim();
     if (!cleaned) {
-      setLocalError("Enter the room passphrase or invite secret.");
+      setLocalError("Enter the passphrase or invite secret.");
       return;
     }
     setLocalError(null);
@@ -48,7 +48,7 @@ export function PassphraseGate({
             <span>Dashboard</span>
           </Button>
         </Link>
-        <span className="font-mono text-xs font-medium tracking-tight text-zinc-500">
+        <span className="font-departure text-[10.5px] tracking-tight text-zinc-500 uppercase">
           {token}
         </span>
         <GridCrosses />
@@ -74,8 +74,7 @@ export function PassphraseGate({
             Unlock <CornerFrame size="xs">channel</CornerFrame> key
           </h1>
           <p className="mt-1.5 text-sm leading-relaxed text-zinc-500">
-            This link omits the client secret. Enter the passphrase or invite
-            secret to verify locally and join the{" "}
+            Enter the passphrase or invite secret to verify locally and join the{" "}
             {room.isDm ? "1:1 DM" : "room"}.
           </p>
 
@@ -85,7 +84,7 @@ export function PassphraseGate({
               autoFocus
               value={secretInput}
               onChange={e => setSecretInput(e.target.value)}
-              placeholder="Passphrase or invite secret"
+              placeholder="Passphrase or secret"
               className="w-full rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-blue-600 focus:outline-none"
             />
 
