@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import type { ChannelMemberSummary } from "./types";
 
 interface SafetyDrawerProps {
+  token: string;
   isDm: boolean;
   isStrangerMatch: boolean;
   safetyCode: string | null;
@@ -16,6 +17,7 @@ interface SafetyDrawerProps {
 }
 
 export function SafetyDrawer({
+  token,
   isDm,
   isStrangerMatch,
   safetyCode,
@@ -26,15 +28,18 @@ export function SafetyDrawer({
   onClose,
 }: SafetyDrawerProps) {
   return (
-    <div className="border-b-[0.5px] border-zinc-300/50 bg-zinc-50/55 px-5 py-4 md:px-8">
+    <div className="border-b-[0.5px] border-zinc-300/50 bg-zinc-50/55 px-4 py-4 md:px-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <PastelKeyIcon size={15} />
           <span className="font-departure text-[10.5px] tracking-tight text-zinc-800 uppercase">
-            Key Verification & Roster
+            Key Verification
           </span>
-          <span className="rounded border border-zinc-200 bg-white px-2 py-0.5 font-mono text-[10px] font-medium tracking-tight text-zinc-600">
+          <span className="rounded border border-zinc-200 bg-white px-2 py-0.5 font-departure text-[9.5px] tracking-tight text-zinc-600 uppercase">
             {suiteLabel}
+          </span>
+          <span className="font-departure text-[9.5px] tracking-tight text-zinc-400 uppercase">
+            {token}
           </span>
         </div>
 
@@ -88,8 +93,8 @@ export function SafetyDrawer({
                   <p className="truncate text-xs font-medium text-zinc-950">
                     {member.label}
                   </p>
-                  <p className="truncate font-mono text-[10px] font-medium tracking-tighter text-zinc-500">
-                    {member.pubKeyHash.slice(0, 12)}...
+                  <p className="truncate font-departure text-[9.5px] tracking-tight text-zinc-500 uppercase">
+                    {member.pubKeyHash.slice(0, 10)}...
                     {member.pubKeyHash.slice(-6)}
                   </p>
                 </div>

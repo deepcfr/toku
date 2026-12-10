@@ -1,7 +1,6 @@
 import { ChannelComposer } from "@/components/channel/ChannelComposer";
 import { ChannelHeader } from "@/components/channel/ChannelHeader";
 import {
-  BlackoutVeil,
   ChannelEndedPanel,
   StrangerMatchOverlay,
 } from "@/components/channel/ChannelStates";
@@ -47,11 +46,7 @@ import {
 import { cancelQuickDmMatch, pollQuickDmMatch } from "@/lib/lobby";
 import { getGhostMode, setGhostMode } from "@/lib/presence";
 import { joinRoomWithSecret } from "@/lib/sessions";
-import {
-  buildShareUrl,
-  extractFragmentSecret,
-  shareInviteLink,
-} from "@/lib/share";
+import { extractFragmentSecret } from "@/lib/share";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   useLocation,
@@ -105,12 +100,9 @@ function ChannelSessionView({ token, isDm }: { token: string; isDm: boolean }) {
 
   const [messages, setMessages] = useState<ChatTimelineItem[]>([]);
   const [ghost, setGhost] = useState(false);
-  const [blackoutArmed, setBlackoutArmed] = useState(false);
-  const [blackedOut, setBlackedOut] = useState(false);
   const [safetyOpen, setSafetyOpen] = useState(false);
   const [safetyCode, setSafetyCode] = useState<string | null>(null);
 
-  const [copied, setCopied] = useState(false);
   const [purging, setPurging] = useState(false);
   const [matchingNext, setMatchingNext] = useState(false);
 
@@ -137,24 +129,6 @@ function ChannelSessionView({ token, isDm }: { token: string; isDm: boolean }) {
   useEffect(() => {
     timelineEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages.length]);
-
-  useEffect(() => {
-    if (!blackoutArmed) return;
-
-    const syncVisibility = () => {
-      setBlackedOut(document.hidden || !document.hasFocus());
-    };
-
-    window.addEventListener("blur", syncVisibility);
-    window.addEventListener("focus", syncVisibility);
-    document.addEventListener("visibilitychange", syncVisibility);
-
-    return () => {
-      window.removeEventListener("blur", syncVisibility);
-      window.removeEventListener("focus", syncVisibility);
-      document.removeEventListener("visibilitychange", syncVisibility);
-    };
-  }, [blackoutArmed]);
 
   const attemptJoin = useCallback(
     async (
@@ -208,7 +182,6 @@ function ChannelSessionView({ token, isDm }: { token: string; isDm: boolean }) {
     [token]
   );
 
-  // Boot identity, read metadata, and auto-unlock from #fragment or saved Dashboard history.
   useEffect(() => {
     let cancelled = false;
 
@@ -270,7 +243,6 @@ function ChannelSessionView({ token, isDm }: { token: string; isDm: boolean }) {
     };
   }, [token, location.hash, isStrangerMatch, attemptJoin]);
 
-  // Keep shared Safety Code computed whenever keyring changes.
   useEffect(() => {
     let active = true;
     const keys = Object.values(keyring);
@@ -282,7 +254,6 @@ function ChannelSessionView({ token, isDm }: { token: string; isDm: boolean }) {
     };
   }, [keyring]);
 
-  // Connect live 0xaa binary WebSocket once joined.
   useEffect(() => {
     if (!joined || !identity || !room || !channelKey || !passwordHashHex) {
       return;
@@ -408,7 +379,6 @@ function ChannelSessionView({ token, isDm }: { token: string; isDm: boolean }) {
                 sentAt: payload.sentAt,
                 ttlSeconds: payload.ttlSeconds,
                 expiresAtMs,
-                hidden: Boolean(payload.hidden),
                 suite,
                 acked: false,
                 dissolving: false,
@@ -440,7 +410,6 @@ function ChannelSessionView({ token, isDm }: { token: string; isDm: boolean }) {
     isStrangerMatch,
   ]);
 
-  // Inline matchmaking loop when user clicks "Next" (Skip) or "Match next stranger".
   useEffect(() => {
     if (!matchingNext || !identity) return;
     let cancelled = false;
@@ -494,7 +463,7 @@ function ChannelSessionView({ token, isDm }: { token: string; isDm: boolean }) {
       {
         pubKeyHash: identity.pubKeyHash,
         xPubHex: identity.xPubHex,
-        label: ghost ? "You (Ghost mode)" : "You",
+        label: ghost ? "You (Ghost)" : "You",
         online: socketStatus === "connected" && !ghost,
         isSelf: true,
       },
@@ -539,7 +508,6 @@ function ChannelSessionView({ token, isDm }: { token: string; isDm: boolean }) {
   const handleSendMessage = async (input: {
     text: string;
     ttlSeconds: number | null;
-    hidden: boolean;
   }): Promise<boolean> => {
     if (!identity || !channelKey || !room || !socketRef.current) return false;
 
@@ -562,7 +530,6 @@ function ChannelSessionView({ token, isDm }: { token: string; isDm: boolean }) {
         sentAt,
         text: input.text,
         ttlSeconds: input.ttlSeconds,
-        hidden: input.hidden,
       },
     });
 
@@ -589,7 +556,6 @@ function ChannelSessionView({ token, isDm }: { token: string; isDm: boolean }) {
         sentAt,
         ttlSeconds: input.ttlSeconds,
         expiresAtMs: input.ttlSeconds ? sentAt + input.ttlSeconds * 1000 : null,
-        hidden: input.hidden,
         suite: sealed.suite,
         acked: false,
         dissolving: false,
@@ -693,24 +659,6 @@ function ChannelSessionView({ token, isDm }: { token: string; isDm: boolean }) {
     setPeerSaved(true);
   };
 
-  const handleCopyInvite = () => {
-    if (!room) return;
-    const url = buildShareUrl({
-      token,
-      isDm: room.isDm,
-      secret: secret ?? undefined,
-    });
-    void shareInviteLink({
-      title: room.isDm ? "Join 1:1 DM on toku" : "Join ephemeral room on toku",
-      url,
-    }).then(outcome => {
-      if (outcome !== "unsupported") {
-        setCopied(true);
-        window.setTimeout(() => setCopied(false), 1600);
-      }
-    });
-  };
-
   if (bootError) {
     return (
       <div className="px-6 py-12 md:px-10">
@@ -786,10 +734,7 @@ function ChannelSessionView({ token, isDm }: { token: string; isDm: boolean }) {
 
   return (
     <div className="relative flex min-h-[calc(100vh-1px)] flex-col bg-white">
-      {blackoutArmed && blackedOut ? <BlackoutVeil /> : null}
-
       <ChannelHeader
-        token={token}
         isDm={room.isDm}
         isStrangerMatch={isStrangerMatch}
         title={headerTitle}
@@ -799,21 +744,12 @@ function ChannelSessionView({ token, isDm }: { token: string; isDm: boolean }) {
         maxParticipants={room.maxParticipants}
         expiresAt={room.expiresAt}
         ghost={ghost}
-        blackoutArmed={blackoutArmed}
         safetyOpen={safetyOpen}
         purging={purging}
         skipping={matchingNext}
-        copied={copied}
         canPurge={canPurge}
         onToggleGhost={handleToggleGhost}
-        onToggleBlackout={() =>
-          setBlackoutArmed(b => {
-            if (b) setBlackedOut(false);
-            return !b;
-          })
-        }
         onToggleSafety={() => setSafetyOpen(s => !s)}
-        onCopyInvite={handleCopyInvite}
         onSkipStranger={
           isStrangerMatch ? () => void handleSkipStranger() : undefined
         }
@@ -830,6 +766,7 @@ function ChannelSessionView({ token, isDm }: { token: string; isDm: boolean }) {
 
       {safetyOpen ? (
         <SafetyDrawer
+          token={token}
           isDm={room.isDm}
           isStrangerMatch={isStrangerMatch}
           safetyCode={safetyCode}
@@ -851,64 +788,44 @@ function ChannelSessionView({ token, isDm }: { token: string; isDm: boolean }) {
       ) : (
         <>
           <div className="flex-1 overflow-y-auto px-4 py-6 md:px-8">
-            <div className="mx-auto flex max-w-3xl flex-col gap-3">
-              <div className="mb-2 flex flex-col items-center gap-1.5 text-center">
+            <div className="mx-auto flex max-w-3xl flex-col gap-1.5">
+              <div className="mb-3 flex flex-wrap items-center justify-center gap-2 text-center">
                 <button
                   type="button"
                   onClick={() => setSafetyOpen(true)}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-3 py-1 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-300 hover:text-zinc-950"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-3 py-1 text-[11px] font-medium text-zinc-600 transition-colors hover:border-zinc-300 hover:text-zinc-950"
                 >
-                  <PastelLockIcon size={12} />
-                  <span>
-                    {isStrangerMatch
-                      ? `Connected anonymously · ${suiteLabel}`
-                      : `End-to-end encrypted · ${suiteLabel}`}
-                  </span>
+                  <PastelLockIcon size={11} />
+                  <span>Connected · End-to-end encrypted</span>
                 </button>
 
                 {matchTopic ? (
-                  <span className="rounded-full border border-zinc-200 bg-white px-2.5 py-0.5 text-[11px] font-medium text-zinc-500">
-                    Topic: {matchTopic}
-                  </span>
-                ) : null}
-
-                {safetyCode ? (
-                  <span className="font-departure text-[10px] tracking-tight text-zinc-400 uppercase">
-                    Safety {safetyCode}
+                  <span className="rounded-full border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-500">
+                    {matchTopic}
                   </span>
                 ) : null}
               </div>
 
               {protocolError ? (
-                <div className="mx-auto rounded-md border border-red-200 bg-red-50/70 px-3 py-1.5 text-xs font-medium text-red-700">
+                <div className="mx-auto mb-2 rounded-md border border-red-200 bg-red-50/70 px-3 py-1.5 text-xs font-medium text-red-700">
                   {protocolError}
                 </div>
               ) : null}
 
-              {messages.length === 0 ? (
-                <div className="py-10 text-center text-xs text-zinc-400">
-                  {room.isDm
-                    ? isStrangerMatch
-                      ? "Say hi, or click Next anytime to match someone else."
-                      : "Encrypted channel ready. Messages travel over 0xaa binary frames."
-                    : "Room connected. Send an encrypted note to participants."}
-                </div>
-              ) : (
-                messages.map(msg => {
-                  const memberLabel =
-                    members.find(m => m.pubKeyHash === msg.senderHash)?.label ??
-                    `Peer #${msg.senderHash.slice(0, 6)}`;
-                  return (
-                    <MessageBubble
-                      key={msg.clientMsgId}
-                      message={msg}
-                      senderLabel={memberLabel}
-                      showSenderMeta={!room.isDm || !msg.isSelf}
-                      onBurnExpired={handleBurnExpired}
-                    />
-                  );
-                })
-              )}
+              {messages.map(msg => {
+                const memberLabel =
+                  members.find(m => m.pubKeyHash === msg.senderHash)?.label ??
+                  `Peer #${msg.senderHash.slice(0, 6)}`;
+                return (
+                  <MessageBubble
+                    key={msg.clientMsgId}
+                    message={msg}
+                    senderLabel={memberLabel}
+                    showSenderMeta={!room.isDm && !msg.isSelf}
+                    onBurnExpired={handleBurnExpired}
+                  />
+                );
+              })}
 
               <div ref={timelineEndRef} />
             </div>
@@ -916,7 +833,6 @@ function ChannelSessionView({ token, isDm }: { token: string; isDm: boolean }) {
 
           <ChannelComposer
             disabled={socketStatus !== "connected"}
-            suiteBadge={suiteLabel}
             onSendMessage={handleSendMessage}
           />
         </>

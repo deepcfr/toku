@@ -7,7 +7,6 @@ export interface ChatTimelineItem {
   sentAt: number;
   ttlSeconds: number | null;
   expiresAtMs: number | null;
-  hidden: boolean;
   suite: "pairwise" | "channel";
   acked: boolean;
   dissolving: boolean;
