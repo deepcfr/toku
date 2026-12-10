@@ -5,6 +5,7 @@ import {
   PastelMegaphoneIcon,
   StatusShape,
 } from "@/components/ui/pastel-icons";
+import { SegmentedSwitch } from "@/components/ui/segmented-toggle";
 import { StatusDot } from "@/components/ui/status-dot";
 import { upsertDmPeerHistory } from "@/lib/dashboard";
 import {
@@ -183,9 +184,8 @@ export function LobbyMatchTab({
     navigate,
   ]);
 
-  const handleToggleDiscoverable = async () => {
-    if (ghost) return;
-    const next = !discoverable;
+  const handleSetDiscoverable = async (next: boolean) => {
+    if (ghost && next) return;
     setError(null);
     setDiscoverable(next);
     try {
@@ -333,27 +333,45 @@ export function LobbyMatchTab({
             </Button>
           )}
 
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
+          <SegmentedSwitch<"hidden" | "listed">
+            ariaLabel="Open Pool visibility"
+            prefixLabel="Open Pool"
             disabled={ghost}
-            onClick={() => void handleToggleDiscoverable()}
-            className="h-8 gap-2 px-3"
-          >
-            <StatusDot
-              active={discoverable && !ghost}
-              pulse={discoverable && !ghost}
-              size={8}
-            />
-            <span>
-              {ghost
-                ? "Hidden in Ghost Mode"
-                : discoverable
-                  ? "Listed in Open Pool"
-                  : "List me in Open Pool"}
+            value={discoverable && !ghost ? "listed" : "hidden"}
+            onChange={next => void handleSetDiscoverable(next === "listed")}
+            options={[
+              {
+                value: "hidden",
+                title: "Hide your key from Open Pool",
+                label: <span>Hidden</span>,
+              },
+              {
+                value: "listed",
+                disabled: ghost,
+                title: ghost
+                  ? "Disable Ghost mode to appear in Open Pool"
+                  : "List your anonymous card in Open Pool",
+                activeClassName:
+                  "bg-white text-zinc-950 shadow-[0_1px_1px_rgb(0_0_0/0.06)] ring-1 ring-emerald-300/90",
+                label: (
+                  <>
+                    <StatusDot
+                      active={discoverable && !ghost}
+                      pulse={discoverable && !ghost}
+                      size={7}
+                    />
+                    <span>Listed</span>
+                  </>
+                ),
+              },
+            ]}
+          />
+
+          {ghost ? (
+            <span className="font-mono text-[10px] font-medium tracking-tight text-zinc-500">
+              Switch visibility from Ghost to Online to enter pool or match
             </span>
-          </Button>
+          ) : null}
         </div>
       </div>
 
@@ -421,7 +439,7 @@ export function LobbyMatchTab({
                         type="button"
                         variant="ghost"
                         size="sm"
-                        onClick={() => void handleToggleDiscoverable()}
+                        onClick={() => void handleSetDiscoverable(false)}
                         className="text-zinc-500 hover:text-red-600"
                       >
                         Leave
