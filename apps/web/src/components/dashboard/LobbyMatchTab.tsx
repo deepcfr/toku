@@ -10,6 +10,7 @@ import { upsertDmPeerHistory } from "@/lib/dashboard";
 import {
   cancelQuickDmMatch,
   fetchOpenLobby,
+  pollQuickDmMatch,
   setDiscoverableInLobby,
   startQuickDmMatch,
   type LobbyPeerItem,
@@ -34,12 +35,6 @@ interface LobbyMatchTabProps {
   onRefreshDashboard: () => Promise<void>;
 }
 
-interface MatchedDmBanner {
-  peerName: string;
-  roomToken: string;
-  roomSecret: string;
-}
-
 export function LobbyMatchTab({
   identity,
   selfPubKeyHash,
@@ -58,9 +53,7 @@ export function LobbyMatchTab({
   const [matchState, setMatchState] = useState<"idle" | "waiting" | "matched">(
     "idle"
   );
-  const [matchedBanner, setMatchedBanner] = useState<MatchedDmBanner | null>(
-    null
-  );
+  const [matchStartedAt, setMatchStartedAt] = useState<number>(0);
   const [busyPeerHash, setBusyPeerHash] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -140,11 +133,12 @@ export function LobbyMatchTab({
 
     const pollMatch = async () => {
       try {
-        const res = await startQuickDmMatch({
+        const res = await pollQuickDmMatch({
           identity,
           ghost,
           displayLabel: displayLabel.trim() || "Anonymous",
           topic: topic.trim(),
+          sinceMs: matchStartedAt,
         });
         if (cancelled) return;
         if (res.status === "matched") {
@@ -159,31 +153,34 @@ export function LobbyMatchTab({
             creatorKey: res.creatorKey,
             lastTalkedAt: Date.now(),
           });
-          setMatchedBanner({
-            peerName: res.peer.displayLabel,
-            roomToken: res.roomToken,
-            roomSecret: res.roomSecret,
-          });
           await onRefreshDashboard();
+          const topicQuery = topic.trim()
+            ? `&topic=${encodeURIComponent(topic.trim())}`
+            : "";
+          navigate(
+            `/dm/${res.roomToken}?match=1${topicQuery}#${encodeURIComponent(res.roomSecret)}`
+          );
         }
       } catch {
         // Retry quietly while waiting
       }
     };
 
-    const id = window.setInterval(() => void pollMatch(), 2_500);
+    const id = window.setInterval(() => void pollMatch(), 2_000);
     return () => {
       cancelled = true;
       window.clearInterval(id);
     };
   }, [
     matchState,
+    matchStartedAt,
     identity,
     ghost,
     displayLabel,
     topic,
     selfPubKeyHash,
     onRefreshDashboard,
+    navigate,
   ]);
 
   const handleToggleDiscoverable = async () => {
@@ -210,7 +207,8 @@ export function LobbyMatchTab({
 
   const handleStartQuickMatch = async () => {
     setError(null);
-    setMatchedBanner(null);
+    const now = Date.now();
+    setMatchStartedAt(now);
     setMatchState("waiting");
     try {
       const res = await startQuickDmMatch({
@@ -231,12 +229,13 @@ export function LobbyMatchTab({
           creatorKey: res.creatorKey,
           lastTalkedAt: Date.now(),
         });
-        setMatchedBanner({
-          peerName: res.peer.displayLabel,
-          roomToken: res.roomToken,
-          roomSecret: res.roomSecret,
-        });
         await onRefreshDashboard();
+        const topicQuery = topic.trim()
+          ? `&topic=${encodeURIComponent(topic.trim())}`
+          : "";
+        navigate(
+          `/dm/${res.roomToken}?match=1${topicQuery}#${encodeURIComponent(res.roomSecret)}`
+        );
       }
     } catch (err) {
       setMatchState("idle");
@@ -356,31 +355,6 @@ export function LobbyMatchTab({
             </span>
           </Button>
         </div>
-
-        {matchedBanner ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-emerald-200 bg-emerald-50/70 px-3 py-2">
-            <span className="text-xs font-medium text-emerald-900">
-              Matched with {matchedBanner.peerName}. Encrypted 1:1 DM ready.
-            </span>
-            <Button
-              type="button"
-              size="sm"
-              onClick={() =>
-                navigate(
-                  `/dm/${matchedBanner.roomToken}#${encodeURIComponent(matchedBanner.roomSecret)}`
-                )
-              }
-              className="h-7 gap-1 [--raise-bg:var(--color-blue-600)]"
-            >
-              <span>Open DM</span>
-              <HugeiconsIcon
-                icon={ArrowRight02Icon}
-                size={12}
-                strokeWidth={2}
-              />
-            </Button>
-          </div>
-        ) : null}
       </div>
 
       {error ? <p className="text-xs text-red-600">{error}</p> : null}

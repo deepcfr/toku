@@ -1,6 +1,10 @@
 import { SignedAuthMessages, type IdentityKeypair } from "@toku/crypto";
 import { api } from "./api";
-import { sendEncryptedDirectInvite } from "./share";
+import {
+  acknowledgeDirectInvite,
+  fetchDirectInvites,
+  sendEncryptedDirectInvite,
+} from "./share";
 import { createClientSecretAndHash, signIdentityAction } from "./signed-client";
 
 export interface LobbyPeerItem {
@@ -153,6 +157,72 @@ export async function cancelQuickDmMatch(
     { headers: auth.headers }
   );
   if (!res.ok) throw new Error("Failed to cancel 1:1 Quick Match");
+}
+
+export type QuickMatchPollOutcome =
+  | { status: "waiting" }
+  | {
+      status: "matched";
+      roomToken: string;
+      roomSecret: string;
+      creatorKey?: string;
+      peer: {
+        pubKeyHash: string;
+        identityPubHex: string;
+        xPubHex: string;
+        displayLabel: string;
+        topic?: string;
+      };
+    };
+
+/** Checks incoming DM invites from a matcher and polls the 1:1 Quick Match queue atomically. */
+export async function pollQuickDmMatch(input: {
+  identity: IdentityKeypair;
+  ghost?: boolean;
+  displayLabel?: string;
+  topic?: string;
+  sinceMs: number;
+}): Promise<QuickMatchPollOutcome> {
+  const invites = await fetchDirectInvites(input.identity).catch(() => []);
+  const matchedInvite = invites.find(
+    inv => inv.isDm && inv.secret && inv.createdAt >= input.sinceMs - 15_000
+  );
+
+  if (matchedInvite?.secret) {
+    await acknowledgeDirectInvite(input.identity, matchedInvite.inviteId).catch(
+      () => undefined
+    );
+    const idRes = await api.v1.api.identities[":pubKeyHash"]
+      .$get({ param: { pubKeyHash: matchedInvite.senderHash } })
+      .catch(() => null);
+    const card = idRes && idRes.ok ? (await idRes.json()).data : null;
+
+    return {
+      status: "matched",
+      roomToken: matchedInvite.token,
+      roomSecret: matchedInvite.secret,
+      peer: {
+        pubKeyHash: matchedInvite.senderHash,
+        identityPubHex: card?.identityPubHex ?? "",
+        xPubHex: card?.xPubHex ?? "",
+        displayLabel: `Anon #${matchedInvite.senderHash.slice(0, 4).toUpperCase()}`,
+        topic: input.topic,
+      },
+    };
+  }
+
+  const res = await startQuickDmMatch({
+    identity: input.identity,
+    ghost: input.ghost,
+    displayLabel: input.displayLabel,
+    topic: input.topic,
+  });
+
+  if (res.status === "waiting") {
+    return { status: "waiting" };
+  }
+
+  return res;
 }
 
 export async function publishRoomToLobby(input: {
